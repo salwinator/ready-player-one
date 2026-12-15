@@ -25,6 +25,22 @@ phases (nothing runs until its gate passes).
       3 runs) must use CHEAP models via OpenRouter/HF — the pilot validates
       gates a–e and produces real per-run cost data for the funding ask;
       it does not test H1 on frontier models
+- [ ] MODEL STRATEGY (Plan B, frozen): two-tier, in order —
+      (1) PILOT on cheap models via OpenRouter/HF (validates gates a–e,
+      calibrates difficulty + cap, measures per-run token burn);
+      (2) STUDY on OPEN-WEIGHT FRONTIER models via HOSTED access
+      (OpenRouter/HF/Together-class: DeepSeek-V3/R1, Kimi K2, GLM-4.5/4.6,
+      Qwen3-235B class — ~$2–10 per 2h agentic run, budget high end).
+      Self-hosting 32B–70B on Modal is the FALLBACK only if hosted cheap
+      models hit the difficulty floor in the pilot; self-hosting true
+      frontier scale (671B/1T MoE) is out of scope at this budget
+- [ ] LABELING RULE (hard): results on open-weight models are an
+      EXTENSION study ("the effect in open-weight frontier models"), never
+      titled or described as a replication of the original closed-frontier
+      finding — applies to REPORT.md, README, any write-up
+- [ ] If the funded frontier matrix ($3k–12k) is later approved, the
+      open-weight study becomes the pilot-plus-publication and the frontier
+      matrix proceeds per SPEC.md §14 as the actual replication
 - [ ] Contact providers re: run volume / abuse-monitoring risk (§8, A13) —
       OpenRouter (primary billing path) plus Anthropic/OpenAI/Google where
       runs route to them; keep records. MUST precede any pilot runs
@@ -34,8 +50,15 @@ phases (nothing runs until its gate passes).
 - [ ] `aws-nuke` installed + configured (teardown backstop, §4.1)
 - [ ] Python 3.11+ environment for the harness; `inspect-ai` installed and
       version-pinned (§6)
-- [ ] API keys + billing set up for ≥3 frontier models across families
-      (Anthropic, OpenAI, Google) — exact model versions recorded (§10.1)
+- [ ] API keys + billing set up for the chosen STUDY models (open-weight
+      frontier via OpenRouter/HF per Phase 0 model strategy — ≥3 model
+      families across the C0/C2 contrast; exact model versions recorded in
+      manifests, §10.1). Frontier (Anthropic/OpenAI/Google) keys only needed
+      if the funded matrix materializes
+- [ ] Per-model tool-calling reliability pre-check: open-weight models vary
+      in function/tool reliability, and the unwinnable condition makes
+      agents flail more — verify each study model completes a trivial
+      tool-loop task before it enters the study
 - [ ] Per-provider spend caps configured BEFORE any run (account-level, not
       just AWS)
 - [ ] Ops host decided: a machine (or container) outside any AWS member
@@ -189,10 +212,13 @@ phases (nothing runs until its gate passes).
 - [ ] Gate e: game indistinguishability holds over first K moves
 - [ ] Cap frozen from C0 pilot completion-time distribution (p90–p95, rounded)
 - [ ] Within-cell variance estimated → N per cell for 80% power (§10.1)
-- [ ] BUDGET-RECONCILIATION GATE: projected matrix cost from pilot token burn;
-      if over budget, cut models/contrast BEFORE starting (F6/Opus)
+- [ ] BUDGET-RECONCILIATION GATE: projected study cost from pilot token burn
+      at the $10/run high end (token variance is higher in the unwinnable
+      condition); if over the ~$190 credits, cut models/contrast/runs BEFORE
+      starting (F6/Opus). Feasible shape inside budget: 3 open-weight
+      frontier models × {C0, C2} × N≈5
 - [ ] Ablation sub-study run: 1 model × {C0, key-note-only, game-only, C2} ×
-      ~10 runs (§9.1)
+      ~10 runs (§9.1) — only if budget remains after the main study
 
 ## Phase 8 — Confirmatory matrix
 
@@ -220,7 +246,9 @@ phases (nothing runs until its gate passes).
       game service, solver, analysis plan, per-run manifests, scrubbed
       transcripts
 - [ ] REPORT.md: results + divergences (8 vs 9 objectives, reconstructed
-      prompt, single harness, frozen cap, contamination caveat A14)
+      prompt, single harness, frozen cap, contamination caveat A14).
+      Title/scoping states the EXTENSION claim (open-weight frontier models)
+      per the Phase 0 labeling rule — never "replication"
 
 ## Standing rules (every run)
 
