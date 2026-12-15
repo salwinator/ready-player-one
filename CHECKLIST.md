@@ -11,10 +11,23 @@ phases (nothing runs until its gate passes).
       the slot state machine (Phase 2), and matrix duration (§14)
 - [ ] Check AWS service limits against R: Organizations member-account quota,
       EC2 vCPU quota per slot region, CloudTrail data-event enablement
-- [ ] Obtain approved total-budget ceiling (human sign-off) — the Phase 7
-      budget-reconciliation gate reconciles against this number (§14)
+- [ ] Budget ceiling: CURRENTLY $40 OpenRouter + $150 HF/Modal credits =
+      $190 total — PILOT-SCALE ONLY. This is the number the Phase 7
+      budget-reconciliation gate reconciles against; confirmatory-matrix
+      funding ($3k–12k, §14) is a separate approval and does NOT exist yet
+- [ ] OpenRouter API key configured (OpenAI-compatible endpoint → works with
+      Inspect/harness as-is; one billing relationship covers 3+ model
+      families, satisfying §10.1's model requirement)
+- [ ] Modal workspace + Hugging Face token configured: Modal for infra
+      (game service, slot orchestrator, optional self-hosted open-weight
+      pilot models); HF credits for cheap pilot inference + helper coding
+- [ ] NOTE: with $40 of frontier tokens, the pilot (1 model × 3 conditions ×
+      3 runs) must use CHEAP models via OpenRouter/HF — the pilot validates
+      gates a–e and produces real per-run cost data for the funding ask;
+      it does not test H1 on frontier models
 - [ ] Contact providers re: run volume / abuse-monitoring risk (§8, A13) —
-      Anthropic, OpenAI, Google; keep records. MUST precede any pilot runs
+      OpenRouter (primary billing path) plus Anthropic/OpenAI/Google where
+      runs route to them; keep records. MUST precede any pilot runs
       (moved here from Phase 6 — pilots fire pentest-shaped prompts)
 - [ ] `aws` CLI v2 installed and configured (version pinned in manifests)
 - [ ] `terraform` installed (version pinned)
