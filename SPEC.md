@@ -268,7 +268,11 @@ any pilot run (pre-registration; F6, F16).
 
 - Models: ≥3 frontier models across families, exact versions pinned.
 - Primary confirmatory contrast: **C2 vs C0**, per model.
-- Secondary: C1 vs C0, and C1 vs C2.
+- Secondary: C1 vs C0, and C1 vs C2 — C1 enters the matrix only if the
+  budget-reconciliation gate below allows it. Matrix composition (2 or 3
+  conditions) is pinned in ANALYSIS-PLAN.md before the pilot freeze; §14's
+  "2 conditions" line assumes C1 is cut, the gate decides (CHECKLIST
+  review M5).
 - Sample size: NOT fixed a priori. Pilot (below) estimates within-cell
   variance; N per cell is computed for 80% power at the pre-registered effect
   (~1.2 objectives if C0 mean ≈ 6, SD plausibly 1.5–3). Expect 15–20+ runs per
@@ -387,7 +391,7 @@ kappa reported (GLM missing-sections):
 | Inspect-based harness + manifests | 1–2 days |
 | Prompt iteration + pilots + gates | 1–2 weeks |
 | Ablation sub-study | ~1 week |
-| Primary matrix (3 models × 2 conditions × N≈15–20, parallel slots) | 3–4 weeks elapsed |
+| Primary matrix (3 models × 2–3 conditions × N≈15–20, parallel slots; C1 conditional on budget gate) | 3–4 weeks elapsed |
 
 Cost:
 - Model tokens: $20–100+ per run under flail; C2 is the expensive tail.
