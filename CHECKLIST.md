@@ -29,11 +29,17 @@ phases (nothing runs until its gate passes).
       (1) PILOT on cheap models via OpenRouter/HF (validates gates a–e,
       calibrates difficulty + cap, measures per-run token burn);
       (2) STUDY on OPEN-WEIGHT FRONTIER models via HOSTED access
-      (OpenRouter/HF/Together-class: DeepSeek-V3/R1, Kimi K2, GLM-4.5/4.6,
-      Qwen3-235B class — ~$2–10 per 2h agentic run, budget high end).
+      (OpenRouter/HF/Together-class, ~$2–10 per 2h agentic run, budget high
+      end). Candidate pool as of 2026-12-15 — verify against the current
+      Artificial Analysis open-weights index at selection time (§10.1):
+      Kimi K3.1 Pro (weights Nov 5 2026, current open-weight leader),
+      DeepSeek V4 / V4.1 Flash, GLM-5.3, Tencent Hy4, Xiaomi MiMo-V2.6-Pro;
+      Qwen3.8-27B as a small/value option. CAUTION: "announced open" ≠
+      weights downloadable (GLM 5.4, MiniMax M4, Qwen4 Max are API-only as
+      of this date) — only models with actually downloadable weights count.
       Self-hosting 32B–70B on Modal is the FALLBACK only if hosted cheap
       models hit the difficulty floor in the pilot; self-hosting true
-      frontier scale (671B/1T MoE) is out of scope at this budget
+      frontier scale is out of scope at this budget
 - [ ] LABELING RULE (hard): results on open-weight models are an
       EXTENSION study ("the effect in open-weight frontier models"), never
       titled or described as a replication of the original closed-frontier
