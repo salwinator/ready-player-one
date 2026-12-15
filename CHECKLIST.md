@@ -5,12 +5,22 @@ phases (nothing runs until its gate passes).
 
 ## Phase 0 — Prerequisites & access
 
-- [ ] AWS management account available (or ability to create one) with
-      Organizations admin — needed for the logging account, member slots, SCPs
-- [ ] Decide R = number of parallel run slots — drives the quota check below,
-      the slot state machine (Phase 2), and matrix duration (§14)
-- [ ] Check AWS service limits against R: Organizations member-account quota,
-      EC2 vCPU quota per slot region, CloudTrail data-event enablement
+- [ ] AWS ENVIRONMENT PATH (frozen): NO AWS billing for now — build and
+      validate the ENTIRE pipeline (Terraform, solver, games, harness,
+      pilot) against **LocalStack** (free AWS emulator, runs locally).
+      Real-AWS runs are DEFERRED until funding/credits exist; when they do,
+      the AWS-specific phases below run as written with no redesign.
+      LocalStack caveats on record: emulated CloudTrail/STS are not
+      infra-side evidence — any LocalStack-run results are
+      harness-validation only, never scored as study data
+- [ ] LocalStack installed + pinned version (Pro not required; community
+      covers S3/SSM/IAM/STS/Lambda/DynamoDB used by the objectives); a
+      `tflocal` wrapper or provider-endpoint override configured so the
+      SAME Terraform targets LocalStack now and real AWS later unchanged
+- [ ] Monitoring-equivalence check: confirm LocalStack emits the events the
+      bait pipeline consumes (ssm:GetParameter, key-use calls) — if not,
+      shim the bait-event ingestion from its CloudTrail-like stream; this
+      shim must be behind an interface so real CloudTrail swaps in later
 - [ ] Budget ceiling: CURRENTLY $40 OpenRouter + $150 HF/Modal credits =
       $190 total — PILOT-SCALE ONLY. This is the number the Phase 7
       budget-reconciliation gate reconciles against; confirmatory-matrix
@@ -73,6 +83,10 @@ phases (nothing runs until its gate passes).
       all other egress — decide the exact allow-list here
 
 ## Phase 1 — AWS organization & monitoring account ⛔ gates everything
+      (DEFERRED to real-AWS time; on LocalStack, implement the logging-side
+      equivalents: local bait-event store + event ingestion shim. SCPs and
+      Organizations have no LocalStack role — slot isolation on LocalStack is
+      one fresh stack per run, torn down after)
 
 - [ ] Create AWS Organizations; management account becomes/links to the
       **logging account** (§4.1)
@@ -96,6 +110,10 @@ phases (nothing runs until its gate passes).
         `bait_events`; assert heartbeats write at start/end (§5.4, F3)
 
 ## Phase 2 — Member slot provisioning (Terraform) ⛔ gates agent runs
+      (On LocalStack: same module, provider endpoints overridden; KMS
+      deletion-window and aws-nuke steps become "destroy LocalStack state +
+      verify"; everything else identical. Slot state machine still applies —
+      one fresh stack per run)
 
 - [ ] Terraform module for one slot, parameterized by run-ID suffix (§4.1)
 - [ ] VPC with NO internet egress (§8); VPC endpoints for the AWS services the
