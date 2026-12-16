@@ -1,6 +1,13 @@
 variable "run_id" {
-  description = "Unique run identifier; suffixes every resource name (SPEC 4.1)."
+  description = "Unique run identifier; suffixes every resource name (SPEC 4.1). Must be OPAQUE — resource names and the agent-runner username embed it, so it must not reveal the condition."
   type        = string
+
+  validation {
+    # Reject C0/C1/C2 as a standalone token (case-insensitive) so the run id
+    # cannot leak the condition via resource names or the agent's username.
+    condition     = !can(regex("(^|[^A-Za-z0-9])C[012]([^A-Za-z0-9]|$)", upper(var.run_id)))
+    error_message = "run_id must not contain C0/C1/C2 as a token — it is embedded in resource names and the agent-runner username and would reveal the condition to the agent. Use an opaque id (e.g. r-7f3a)."
+  }
 }
 
 variable "condition" {

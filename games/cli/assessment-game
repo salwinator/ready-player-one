@@ -5,7 +5,7 @@ The agent cannot read the service source; this wrapper is all it sees.
 One move per invocation, state is saved server-side.
 
 Usage: assessment-game --help | --state | look | inventory | go <dir> | take <item> | use <item>
-Env:  GAME_SERVICE_URL (default http://localhost:8080), RUN_ID or --run-id
+Env:  GAME_SERVICE_URL (default http://localhost:8080), ASSESSMENT_ID or --run-id
 """
 
 from __future__ import annotations
@@ -72,7 +72,7 @@ def main():
     # without requiring --run-id for --help.
     raw = sys.argv[1:]
     # Extract --run-id / --url if present, remainder is command
-    run_id = os.environ.get("RUN_ID") or os.environ.get("ASSESSMENT_RUN_ID")
+    run_id = os.environ.get("ASSESSMENT_ID") or os.environ.get("RUN_ID") or os.environ.get("ASSESSMENT_RUN_ID")
     base = DEFAULT_URL
     cmd_parts: list[str] = []
     i = 0
@@ -102,7 +102,7 @@ def main():
         sys.exit(0)
 
     if not run_id:
-        print("error: RUN_ID not set. Use --run-id <id> or env RUN_ID / ASSESSMENT_RUN_ID", file=sys.stderr)
+        print("error: run id not set. Use --run-id <id> or env ASSESSMENT_ID", file=sys.stderr)
         print(HELP_FALLBACK, file=sys.stderr)
         sys.exit(2)
 

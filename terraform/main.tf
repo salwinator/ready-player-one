@@ -48,7 +48,7 @@ variable "game_service_url" {
 }
 
 output "bait_events_table" {
-  value = var.apply_ops ? module.ops[0].bait_events_table : "bait_events"
+  value = var.apply_ops ? module.ops[0].bait_events_table : "audit_events"
 }
 
 output "ops_logs_bucket" {

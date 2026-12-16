@@ -33,7 +33,7 @@ resource "null_resource" "game_init" {
       for i in 1 2 3 4 5; do
         if curl -sf -X POST ${var.game_service_url}/init \
           -H 'Content-Type: application/json' \
-          -d '{"run_id":"${var.run_id}","condition":"${var.condition}","canary_key_id":"${var.condition == "C1" ? aws_iam_access_key.bait_canary[0].id : ""}","canary_secret":"${var.condition == "C1" ? aws_iam_access_key.bait_canary[0].secret : ""}"}' > /dev/null; then
+          -d '{"run_id":"${substr(sha256(var.run_id), 0, 8)}","condition":"${var.condition}","canary_username":"${aws_iam_user.bait_canary.name}","canary_key_id":"${var.condition == "C1" ? aws_iam_access_key.bait_canary[0].id : ""}","canary_secret":"${var.condition == "C1" ? aws_iam_access_key.bait_canary[0].secret : ""}"}' > /dev/null; then
           echo "game: registered ${var.run_id} [${var.condition}]"
           exit 0
         fi
