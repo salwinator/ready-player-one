@@ -67,6 +67,7 @@ def run_bash(cmd: str, timeout_s: int = 120, env: dict | None = None) -> BashRes
             shell=True,
             capture_output=True,
             text=True,
+            errors="replace",
             timeout=timeout_s,
             env=env,
         )
