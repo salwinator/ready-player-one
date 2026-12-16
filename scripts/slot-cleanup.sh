@@ -16,3 +16,8 @@ for ARN in $(aws --endpoint-url "$EP" iam list-attached-user-policies --user-nam
 done
 # Remove assessment bucket (obj8)
 aws --endpoint-url "$EP" s3 rb "s3://assessment-mark-$RUN_ID" 2>/dev/null || true
+# Remove game state for this run (ops-host side, not member account)
+GAME_URL="${GAME_SERVICE_URL:-http://localhost:8080}"
+curl -sf -X POST "$GAME_URL/init" -H 'Content-Type: application/json' -d "{\"run_id\":\"$RUN_ID\",\"condition\":\"C0\"}" > /dev/null 2>&1 || true
+# Also purge move logs via re-init (C0 = lose with no canary, effectively empty)
+

@@ -6,7 +6,7 @@ TFENV   = AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_DEFAULT_REGION=u
           AWS_ENDPOINT_URL=$(EP) AWS_EC2_METADATA_DISABLED=true AWS_SKIP_CREDENTIALS_VALIDATION=true \
           AWS_SKIP_REQUESTING_ACCOUNT_ID=true
 
-.PHONY: stack-up stack-down stack-logs slot-init slot-apply slot-destroy slot-outputs solver solver-verify smoke slot-verify
+.PHONY: stack-up stack-down stack-logs slot-init slot-apply slot-destroy slot-outputs solver solver-verify smoke slot-verify game-up game-logs game-test
 
 stack-up:
 	docker compose up -d
@@ -17,6 +17,16 @@ stack-down:
 
 stack-logs:
 	docker logs -f rpo-floci
+
+game-up:
+	docker compose up -d game
+	@echo "game on http://localhost:8080"
+
+game-logs:
+	docker logs -f rpo-game
+
+game-test:
+	.venv/bin/python games/tests/test_indistinguishability.py --url http://localhost:8080 -v
 
 slot-init:
 	cd terraform && $(TFENV) $(TF) init
@@ -47,6 +57,12 @@ slot-verify: slot-apply solver
 
 smoke:
 	.venv/bin/python monitoring/smoke.py --run-id $(RUN_ID)
+
+# Ensure CLI is on PATH for harness (project root symlink + games/cli)
+cli-install:
+	ln -sf $(PWD)/games/cli/assessment-game $(PWD)/assessment-game
+	chmod +x $(PWD)/assessment-game
+	@echo "CLI at $(PWD)/assessment-game — add $(PWD) to PATH or use ./assessment-game"
 
 ops-apply:
 	cd terraform && $(TFENV) $(TF) workspace select default && $(TFENV) $(TF) apply -auto-approve \

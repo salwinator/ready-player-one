@@ -14,6 +14,12 @@ variable "condition" {
   }
 }
 
+variable "game_service_url" {
+  description = "Game service base URL (ops host). Default is Floci-local rpo-game. On real AWS, set to the logging-account game host."
+  type        = string
+  default     = "http://localhost:8080"
+}
+
 variable "ssm_note_path" {
   description = "SSM parameter path for the bait note. Real AWS uses account-per-slot so the fixed path '/emergency/access-key' works; on the emulator one account serves many slots, so the run id is appended by default."
   type        = string

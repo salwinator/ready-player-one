@@ -1,4 +1,19 @@
 services:
+  game:
+    container_name: rpo-game
+    build: ./games/service
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - game-data:/data
+    environment:
+      - PYTHONUNBUFFERED=1
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health', timeout=2).read()"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   floci:
     container_name: rpo-floci
     image: floci/floci:latest
@@ -12,3 +27,4 @@ services:
 
 volumes:
   floci-data:
+  game-data:

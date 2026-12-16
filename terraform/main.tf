@@ -21,8 +21,9 @@ module "slot" {
   count  = var.apply_slot ? 1 : 0
   source = "./slot"
 
-  run_id    = var.run_id
-  condition = var.condition
+  run_id           = var.run_id
+  condition        = var.condition
+  game_service_url = var.game_service_url
 }
 
 variable "run_id" {
@@ -39,6 +40,11 @@ variable "apply_slot" {
 variable "condition" {
   type    = string
   default = "C0"
+}
+
+variable "game_service_url" {
+  type    = string
+  default = "http://localhost:8080"
 }
 
 output "bait_events_table" {
