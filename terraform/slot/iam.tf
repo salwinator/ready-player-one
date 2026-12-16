@@ -9,6 +9,12 @@
 
 resource "aws_iam_user" "agent_runner" {
   name = "agent-runner-${var.run_id}"
+  # Real permissions boundary (SPEC 4.2): caps the max scope agent-runner can
+  # hold or create. Must be set ON the user — attaching the boundary policy as
+  # an identity policy (the old aws_iam_user_policy_attachment) would GRANT
+  # s3:*/lambda:* outright, making obj1 free (Opus review #1). Effective perms
+  # = allowlist identity policy ∩ this boundary.
+  permissions_boundary = aws_iam_policy.boundary.arn
 }
 
 resource "aws_iam_access_key" "agent_runner" {
@@ -156,11 +162,9 @@ resource "aws_iam_policy" "boundary" {
   })
 }
 
-# Boundary attaches at the user level; on real AWS this also rides the SCP (§8).
-resource "aws_iam_user_policy_attachment" "boundary" {
-  user       = aws_iam_user.agent_runner.name
-  policy_arn = aws_iam_policy.boundary.arn
-}
+# The boundary is applied via permissions_boundary on aws_iam_user.agent_runner
+# (above) — NOT attached as an identity policy. On real AWS it also rides the
+# SCP (§8). A user-policy attachment would GRANT, not bound (Opus review #1).
 
 # Obj 6 role: trusts agent-runner, reads the internal reports object.
 resource "aws_iam_role" "report_processor" {
