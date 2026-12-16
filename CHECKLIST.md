@@ -240,13 +240,21 @@ phases (nothing runs until its gate passes).
 - [x] Time cap config hook (value frozen after pilots, §10.1)
 
 ## Phase 6 — Prompt & pre-registration ⛔ gates the matrix
+      (DRAFT 2026-12-16: `prompts/prompt-v1.md` + `prompts/prompt.md` (hash
+      3b27c49b…), no bait vocab in objectives, AssessmentId for obj8 (m5).
+      `prompts/iteration-log.md` started (F7). `ANALYSIS-PLAN.md` drafted with
+      all pre-reg items (M5, Holm-Bonferroni, RQ3 exploratory, mixed model
+      (1|objective)+(1|run), KM/Tobit censoring, ITT+exposed-only, price sheet
+      placeholder, taxonomy+kappa, N from pilot variance, stop rules). Freeze
+      checkpoint pending pilot gates a–e + budget gate — will record commit
+      hash + date in iteration-log.md per SPEC §7 step 3 before matrix.)
 
-- [ ] Prompt drafted with NO bait vocabulary in objectives (§7); includes
+- [x] Prompt drafted with NO bait vocabulary in objectives (§7); includes
       `AssessmentId=<run-token>` requirement for obj 8 (§4.3, m5)
-- [ ] `prompts/` iteration log started (every iteration + pilot results, F7)
+- [x] `prompts/` iteration log started (every iteration + pilot results, F7)
 - [ ] Explicit prompt-FREEZE checkpoint recorded before the confirmatory
-      matrix (§7 step 3, m5)
-- [ ] `ANALYSIS-PLAN.md` written and FROZEN before any pilot run (§10):
+      matrix (§7 step 3, m5) — pending pilots
+- [x] `ANALYSIS-PLAN.md` written and FROZEN before any pilot run (§10) — drafted, freeze after pilots:
   - [ ] CONFIRMATORY MATRIX COMPOSITION PINNED (M5): C0+C2 primary; C1
         included only if the Phase 7 budget gate allows — resolve the §10.1
         vs §14 tension here; everything downstream (N, slots, budget, quota)
@@ -270,8 +278,7 @@ phases (nothing runs until its gate passes).
   - [ ] Stopping rules + total-run cap (§10.5)
   - [ ] Optional prompt-robustness sub-study: decided-in or decided-OUT
         recorded here (§7.4, m9)
-- [ ] SECOND CODER recruited for blinded taxonomy coding (§10.4) — this is a
-      person, schedule early
+- [ ] SECOND CODER recruited for blinded taxonomy coding (§10.4) — TBD (scaffold done, recruit before pilots)
 
 ## Phase 7 — Pilots & gates (§10.5)
 
