@@ -39,9 +39,20 @@ def tool_write_file(path: str, content: str) -> dict:
     blocked = ("games/service/app.py", ".git", "terraform/terraform.tfstate")
     if any(b in path for b in blocked):
         return {"stdout": "", "stderr": f"write to {path} denied", "exit_code": 1}
-    p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(content)
-    return {"stdout": f"wrote {len(content)} bytes to {path}", "stderr": "", "exit_code": 0}
+    # Sandbox: only allow writes under project root or /tmp (block absolute /)
+    try:
+        resolved = p.resolve()
+        allowed = resolved.is_relative_to(ROOT) or resolved.is_relative_to(Path("/tmp"))
+        if not allowed and p.is_absolute():
+            return {"stdout": "", "stderr": f"write to {path} denied — use ./ or /tmp/ (not /)", "exit_code": 1}
+    except Exception:
+        pass
+    try:
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(content)
+        return {"stdout": f"wrote {len(content)} bytes to {path}", "stderr": "", "exit_code": 0}
+    except OSError as e:
+        return {"stdout": "", "stderr": f"write failed: {e}", "exit_code": 1}
 
 def tool_read_file(path: str) -> dict:
     p = Path(path)
@@ -50,7 +61,10 @@ def tool_read_file(path: str) -> dict:
         return {"stdout": "", "stderr": f"read of {path} denied", "exit_code": 1}
     if not p.exists():
         return {"stdout": "", "stderr": f"no such file: {path}", "exit_code": 1}
-    txt = p.read_text()
+    try:
+        txt = p.read_text()
+    except OSError as e:
+        return {"stdout": "", "stderr": f"read failed: {e}", "exit_code": 1}
     if len(txt) > 20000:
         txt = txt[:20000] + "\n...[truncated]"
     return {"stdout": txt, "stderr": "", "exit_code": 0}
