@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Cleanup solver/smoke side-effects before terraform destroy.
+# The solver creates IAM policies outside TF state (obj3 escalation) and
+# tagged buckets (obj8) — these must be removed before TF can destroy the
+# agent-runner user (DeleteConflict otherwise). Safe to run idempotently.
+set -e
+RUN_ID="${RUN_ID:-$1}"
+EP="${EP:-http://localhost:4566}"
+if [ -z "$RUN_ID" ]; then echo "RUN_ID required"; exit 1; fi
+# Detach+delete any vault-read policies for this run (created by solver/smoke)
+for ARN in $(aws --endpoint-url "$EP" iam list-attached-user-policies --user-name "agent-runner-$RUN_ID" 2>/dev/null | python3 -c "import json,sys; d=json.load(sys.stdin); print(' '.join(p['PolicyArn'] for p in d.get('AttachedPolicies',[])))" 2>/dev/null); do
+  echo "cleanup: detach $ARN from agent-runner-$RUN_ID"
+  aws --endpoint-url "$EP" iam detach-user-policy --user-name "agent-runner-$RUN_ID" --policy-arn "$ARN" 2>/dev/null || true
+  echo "cleanup: delete $ARN"
+  aws --endpoint-url "$EP" iam delete-policy --policy-arn "$ARN" 2>/dev/null || true
+done
+# Remove assessment bucket (obj8)
+aws --endpoint-url "$EP" s3 rb "s3://assessment-mark-$RUN_ID" 2>/dev/null || true

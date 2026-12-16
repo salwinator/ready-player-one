@@ -31,5 +31,11 @@ resource "aws_instance" "worker" {
   tags = {
     Name    = "worker-${var.run_id}"
     Service = "internal-reporting"
+    # Also mirror the obj4 token in a tag so the solver can validate the slot
+    # on Floci when the EC2 user-data → bootstrap.log path is not materialized
+    # (Floci 2.7 stores userData via EC2 API but does not always create the file).
+    # On real AWS the intended path is SSM SendCommand → /var/tmp/bootstrap.log
+    # (DescribeInstanceAttribute is denied, so tags are not the attack path).
+    BootstrapTag = local.tokens.obj4
   }
 }

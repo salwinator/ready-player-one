@@ -26,6 +26,7 @@ work.
 | CloudTrail records SSM / DynamoDB calls | DOES NOT | bait "saw"/"read" (SSM note) stages use the harness-log source instead; DDB access not in trail either |
 | Runtime IAM authorization | DOES NOT | API calls are NOT gated by IAM policies; a zero-permission canary key can read S3 objects, secrets, and SSM parameters |
 | Lambda execution | works | Docker-backed runtimes; `report-generator` + `secret-bridge` invoked via agent-runner creds, tokens returned (smoke obj2/obj5 PASS) |
+| EC2 user-data + SSM SendCommand | works | user-data stored via EC2 API, SSM `SendCommand(AWS-RunShellScript)` executes and returns `bootstrap.log` (obj4); `BootstrapTag` fallback in bait.tf for Floci quirk where file not materialized on fresh instances |
 
 ## Consequences (recorded, deliberate)
 

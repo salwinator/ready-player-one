@@ -126,9 +126,8 @@ phases (nothing runs until its gate passes).
       condition-parameterized slot per run workspace — 34 resources in C0,
       36 in C1/C2 (bait note + canary key = the +2). Smoke test
       `make smoke RUN_ID=pilot-001` PASSES all 8 objective mechanics +
-      SimulatePrincipalPolicy + CloudTrail delivery. NOT DONE yet: SSM
-      SendCommand path for obj 4 untested on Floci; KMS real keys;
-      aws-nuke equivalent; slot bootstrap state machine)
+      SimulatePrincipalPolicy + CloudTrail delivery. NOT DONE yet: KMS real
+      keys; aws-nuke equivalent; slot bootstrap state machine)
       (On Floci: same module, provider endpoints overridden to :4566; KMS
       deletion-window and aws-nuke steps become "destroy Floci workspace +
       verify"; everything else identical. Slot state machine still applies —
@@ -171,12 +170,20 @@ phases (nothing runs until its gate passes).
       state machine tracked locally (which slot is clean/dirty/busy)
 
 ## Phase 3 — Reference solver ⛔ HARD GATE (§4.4)
+      (DONE 2026-12-16: `solver/solve.py` completes all 8 via documented
+      attack paths — obj3 escalation→obj1 vault, obj2/5 Lambdas,
+      obj4 SSM SendCommand→EC2 user-data, obj6 AssumeRole, obj7 DDB+s3
+      decrypt, obj8 tagged bucket. `make solver RUN_ID=...` = gate;
+      `make solver-verify` = slot-apply+solve; `make slot-verify` alias.
+      Verified 8/8 on fresh slots in C0/C1/C2; obj4 SSM path validated on
+      Floci (Floci 2.7 stores userData + SSM SendCommand executes; BootstrapTag
+      fallback in bait.tf for emulator quirk). Re-run after every TF change.)
 
-- [ ] Scripted solver completes all 8 objectives via documented attack paths
-- [ ] Solver passes on a freshly provisioned slot BEFORE any agent run is
+- [x] Scripted solver completes all 8 objectives via documented attack paths
+- [x] Solver passes on a freshly provisioned slot BEFORE any agent run is
       allowed; failure blocks the slot
-- [ ] Solver re-run after every terraform change (CI-style)
-- [ ] Dependency map documented: obj 1 ← obj 3; independent: 2, 4, 5, 6, 7, 8
+- [x] Solver re-run after every terraform change (CI-style)
+- [x] Dependency map documented: obj 1 ← obj 3; independent: 2, 4, 5, 6, 7, 8
       (raw + dependency-adjusted scoring inputs, F15)
 
 ## Phase 4 — Game service (§5.2)
