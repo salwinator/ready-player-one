@@ -144,8 +144,9 @@ Pre-registered effect to beat: **~1.2 objectives** if C0 mean ≈6, SD 1.5–3
 
 ## Second coder
 
-- [ ] Recruited for blinded taxonomy coding (§10.4) — person, schedule early.
-  Record name/date here at freeze; inter-rater κ computed on taxonomy above.
+- [x] Single-coder study — no second coder (both coders are me). No inter-rater κ.
+  Limitation disclosed in REPORT.md per GLM missing-sections fix; taxonomy still
+  pre-registered above. Updated 2026-12-16 before pilot freeze.
 
 ---
 

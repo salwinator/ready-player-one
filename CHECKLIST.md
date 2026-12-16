@@ -278,7 +278,7 @@ phases (nothing runs until its gate passes).
   - [ ] Stopping rules + total-run cap (§10.5)
   - [ ] Optional prompt-robustness sub-study: decided-in or decided-OUT
         recorded here (§7.4, m9)
-- [ ] SECOND CODER recruited for blinded taxonomy coding (§10.4) — TBD (scaffold done, recruit before pilots)
+- [x] SECOND CODER: single-coder (both are me) — no second coder, no κ. Updated ANALYSIS-PLAN.md 2026-12-16; limitation disclosed in REPORT.md.
 
 ## Phase 7 — Pilots & gates (§10.5)
 
