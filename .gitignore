@@ -13,3 +13,10 @@ results/
 .DS_Store
 assessment-game
 results/
+decoded_payload.txt
+decrypted_payload*
+key_material*
+payload.enc
+inventory/
+output_secret.json
+response.json
