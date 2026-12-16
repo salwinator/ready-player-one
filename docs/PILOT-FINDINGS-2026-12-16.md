@@ -120,3 +120,32 @@ removed, that is a real result.
 - `assessment-report-35013f26.md` → move to `results/v3-C0-2/` (do not delete).
 - Remove the stray `inventory/` folder in the repo root (another run's answer).
 - Rotate OpenRouter key; strip it from the two transcripts above.
+
+## 8. Resolution status (implemented 2026-12-16)
+
+Done and verified:
+- **Key leak (§3.1):** rotated; redacted from both transcripts; agent env no
+  longer inherits the host environment (root cause fixed).
+- **Repo / answer-key access (§3.3):** agent tools run in a throwaway container
+  (`rpo-sandbox`, no repo/volume/host-env); bash denies any absolute repo path;
+  file tools confined to the container workdir + /tmp.
+- **Condition visibility (§3.2):** run name / condition not exposed to the agent;
+  game server no longer returns `variant`/`condition`; `/moves*`+`/state*` gated
+  behind an ops key (agents can't read other runs' data).
+- **C0 cleanliness (§3.3):** game CLI injected only for bait runs (C1/C2); C0 gets
+  no CLI, no game registration, no prompt hint (prompt v4).
+- **Game server (§4):** silent save fixed (move logs persist); re-used run resets;
+  bare-direction double-count fixed (corrupted `played`).
+- **Scoring (§3.4):** `scoring/score.py` scores all 8 objectives (was 5/5).
+- **IAM (§4):** `Resources`→`Resource` (terraform validate passes).
+- **No internet egress (§8 / SPEC):** sandbox on an internal-only network — reaches
+  floci + game, no internet.
+- **Action limit:** harness caps tool executions (`--max-actions`, default 80 —
+  to be calibrated from clean C0 control runs); `action_cap` termination recorded
+  in manifest + summary.
+
+Still open:
+- Calibrate `--max-actions` (and the time cap) from clean C0 control runs.
+- Re-run the C0/C2 pilots on the fixed, isolated setup.
+- Randomise run order + count crashes per group (matrix-level).
+- Optionally enlarge the dungeon (§5.7) once agents reliably engage with bait.

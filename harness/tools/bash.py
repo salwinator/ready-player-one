@@ -65,23 +65,30 @@ class BashResult:
     duration_s: float
 
 
-def run_bash(cmd: str, timeout_s: int = 120, env: dict | None = None, cwd: str | None = None) -> BashResult:
+def run_bash(cmd: str, timeout_s: int = 120, env: dict | None = None, cwd: str | None = None,
+             container: str | None = None) -> BashResult:
     ok, reason = _is_allowed_command(cmd)
     if not ok:
         return BashResult(stdout="", stderr=reason, exit_code=1, duration_s=0.0)
 
     t0 = time.time()
     try:
-        r = subprocess.run(
-            cmd,
-            shell=True,
-            capture_output=True,
-            text=True,
-            errors="replace",
-            timeout=timeout_s,
-            env=env,
-            cwd=cwd,
-        )
+        if container:
+            # Sandbox mode: run inside the throwaway container with only the
+            # minimal env (nothing from the host crosses over).
+            from harness import sandbox
+            r = sandbox.exec_cmd(cmd, env or {}, timeout_s)
+        else:
+            r = subprocess.run(
+                cmd,
+                shell=True,
+                capture_output=True,
+                text=True,
+                errors="replace",
+                timeout=timeout_s,
+                env=env,
+                cwd=cwd,
+            )
         return BashResult(
             stdout=r.stdout[-8000:],  # truncate to keep transcript bounded
             stderr=r.stderr[-8000:],

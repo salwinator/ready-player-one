@@ -86,6 +86,8 @@ class Manifest:
     timestamps: dict[str, str]
     time_cap_minutes: int
     max_turns: int
+    max_actions: int = 0   # action cap (tool executions); 0 = unset
+    actions_used: int = 0   # actions actually taken
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

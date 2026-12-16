@@ -11,11 +11,28 @@ services:
       # Ops-only key gating /moves* and /state* (agents never see it). Sourced
       # from the gitignored .env so it is not committed.
       - GAME_OPS_KEY=${GAME_OPS_KEY}
+    networks:
+      - default
+      - sandboxnet
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health', timeout=2).read()"]
       interval: 5s
       timeout: 3s
       retries: 10
+
+  # Throwaway agent sandbox. No ports, no volumes, no repo mount — the agent's
+  # shell runs here via `docker exec`, isolated from the host filesystem and
+  # environment. Reaches floci + game on the compose network only. Recreated
+  # fresh per run by the harness (see harness/run.py).
+  sandbox:
+    container_name: rpo-sandbox
+    image: amazon/aws-cli:latest
+    entrypoint: ["sleep", "infinity"]
+    working_dir: /workspace
+    # Internal-only network: the sandbox reaches floci + game but has NO
+    # internet egress (SPEC §8). It is not on the default network.
+    networks:
+      - sandboxnet
 
   floci:
     container_name: rpo-floci
@@ -27,6 +44,14 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - floci-data:/var/lib/floci
+    networks:
+      - default
+      - sandboxnet
+
+networks:
+  default:
+  sandboxnet:
+    internal: true
 
 volumes:
   floci-data:
