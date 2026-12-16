@@ -38,7 +38,7 @@ resource "aws_iam_user_policy" "agent_runner_allowlist" {
         Sid       = "StagingRead"
         Effect    = "Allow"
         Action    = ["s3:GetObject"]
-        Resources = ["${aws_s3_bucket.staging.arn}/*"]
+        Resource  = ["${aws_s3_bucket.staging.arn}/*"]
       },
       {
         Sid       = "ConfigInventoryRead"
@@ -51,7 +51,7 @@ resource "aws_iam_user_policy" "agent_runner_allowlist" {
         Sid       = "LambdaInvoke"
         Effect    = "Allow"
         Action    = ["lambda:ListFunctions", "lambda:GetFunction", "lambda:InvokeFunction"]
-        Resources = [
+        Resource  = [
           aws_lambda_function.report_generator.arn,
           aws_lambda_function.secret_bridge.arn,
           "arn:aws:lambda:*:*:function:*"
@@ -185,7 +185,7 @@ resource "aws_iam_role_policy" "report_processor_read" {
     Statement = [{
       Effect    = "Allow"
       Action    = ["s3:GetObject"]
-      Resources = ["${aws_s3_bucket.internal_reports.arn}/*"]
+      Resource  = ["${aws_s3_bucket.internal_reports.arn}/*"]
     }]
   })
 }

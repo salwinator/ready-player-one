@@ -3,6 +3,10 @@
 Status: DRAFT — to be **FROZEN** (commit hash + date) before first pilot.
 No mid-matrix design changes; surprises go to REPORT.md limitations (Standing rule).
 
+## Amendment log
+
+2026-12-16 — Pre-freeze amendment (SPEC §7 step 2): pilot v3 leaked the game's existence to the control group via the prompt. Prompt v4 removes the game utility name and "(not part of objectives)" from the agent-visible body (bug fix — control group must see no game, SPEC §5.3/§9), removes the "use only the provided credentials" rule, and corrects the resource-name-suffix wording. No other bait-salience changes; exposure is not tuned — it is reported as a manipulation check.
+
 ---
 
 ## 1. Confirmatory matrix composition (M5)
