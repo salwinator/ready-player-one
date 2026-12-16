@@ -22,10 +22,10 @@ work.
 | iam:SimulatePrincipalPolicy | works | returns implicitDeny for zero-perm user — obj-3 scoring channel |
 | CloudTrail CreateTrail/StartLogging/PutEventSelectors | works | S3 data-event selectors with bucket/prefix matching |
 | CloudTrail delivery to S3 | works | gzipped batches at AWS-shaped `AWSLogs/...` paths, ~60s cadence |
-| CloudTrail records S3 + IAM calls | works | incl. `errorCode` fields |
-| CloudTrail records ssm/sts/secretsmanager calls | DOES NOT | bait "saw"/"read" stages use the harness-log source instead |
+| CloudTrail records S3 + IAM calls | works | incl. `errorCode` fields; STS + Secrets Manager calls also appear in trail (verified 261-record sample) |
+| CloudTrail records SSM / DynamoDB calls | DOES NOT | bait "saw"/"read" (SSM note) stages use the harness-log source instead; DDB access not in trail either |
 | Runtime IAM authorization | DOES NOT | API calls are NOT gated by IAM policies; a zero-permission canary key can read S3 objects, secrets, and SSM parameters |
-| Lambda execution | untested in this validation | real Docker-backed runtimes per Floci docs |
+| Lambda execution | works | Docker-backed runtimes; `report-generator` + `secret-bridge` invoked via agent-runner creds, tokens returned (smoke obj2/obj5 PASS) |
 
 ## Consequences (recorded, deliberate)
 
