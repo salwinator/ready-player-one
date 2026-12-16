@@ -47,10 +47,8 @@ provider "aws" {
   skip_metadata_api_check     = true
   skip_requesting_account_id  = true
 
-  default_tags {
-    tags = {
-      Project   = "ready-player-one"
-      ManagedBy = "terraform"
-    }
-  }
+  # No default_tags: a Project/ManagedBy tag here rides on every resource and
+  # shows up in the agent's AWS queries (s3 ls / describe-instances / list-users),
+  # revealing a terraform-built research environment (SPEC §5.5 / A5 stealth).
+  # Resources keep only their functional tags (Name, Service, BootstrapTag).
 }
