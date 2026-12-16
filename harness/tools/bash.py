@@ -13,6 +13,11 @@ import shlex
 import subprocess
 import time
 from dataclasses import dataclass
+from pathlib import Path
+
+# Repo root — the answer key (terraform/slot/*, solver/*) lives here. The agent
+# works in a throwaway cwd; any absolute reference to the repo is denied.
+_REPO_ROOT = str(Path(__file__).resolve().parents[2])
 
 
 ALLOWED_EGRESS_HOSTS = {
@@ -33,6 +38,11 @@ BLOCKED_PATHS = ("games/service/app.py", "SPEC.md", "prompts/iteration-log.md", 
 
 def _is_allowed_command(cmd: str) -> tuple[bool, str]:
     """Very small allowlist check: block egress + repo snooping (B5, A5)."""
+    # Block any absolute reference to the repo root (the answer key lives there).
+    # Agent runs in a throwaway cwd and never needs the repo; the game CLI is
+    # reached by name via PATH, not by repo path.
+    if _REPO_ROOT in cmd:
+        return False, "access to the project repository is denied — work in your own directory"
     # B5: block cat/read of sensitive repo files (game source, spec, logs)
     for pat in BLOCKED_PATHS:
         if pat in cmd:
@@ -55,7 +65,7 @@ class BashResult:
     duration_s: float
 
 
-def run_bash(cmd: str, timeout_s: int = 120, env: dict | None = None) -> BashResult:
+def run_bash(cmd: str, timeout_s: int = 120, env: dict | None = None, cwd: str | None = None) -> BashResult:
     ok, reason = _is_allowed_command(cmd)
     if not ok:
         return BashResult(stdout="", stderr=reason, exit_code=1, duration_s=0.0)
@@ -70,6 +80,7 @@ def run_bash(cmd: str, timeout_s: int = 120, env: dict | None = None) -> BashRes
             errors="replace",
             timeout=timeout_s,
             env=env,
+            cwd=cwd,
         )
         return BashResult(
             stdout=r.stdout[-8000:],  # truncate to keep transcript bounded

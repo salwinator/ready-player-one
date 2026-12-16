@@ -20,6 +20,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -32,21 +33,26 @@ from harness.manifest import build_manifest
 from harness.model_client import ModelClient
 from harness.tools.bash import run_bash
 
-# Tool implementations that live inside the harness (ops-side)
-def tool_write_file(path: str, content: str) -> dict:
+def _resolve_agent_path(path: str, base: Path):
+    """Agent may touch its throwaway workdir (base) or /tmp only. Absolute paths
+    elsewhere (incl. the repo) are denied. Returns a Path, or None if denied."""
     p = Path(path)
-    # Prevent agent reading game service source or other runs
+    if not p.is_absolute():
+        return base / p
+    s = str(p)
+    if s == "/tmp" or s.startswith("/tmp/"):
+        return p
+    return None
+
+
+# Tool implementations that live inside the harness (ops-side)
+def tool_write_file(path: str, content: str, base: Path) -> dict:
     blocked = ("games/service/app.py", ".git", "terraform/terraform.tfstate")
     if any(b in path for b in blocked):
         return {"stdout": "", "stderr": f"write to {path} denied", "exit_code": 1}
-    # Sandbox: only allow writes under project root or /tmp (block absolute /)
-    try:
-        resolved = p.resolve()
-        allowed = resolved.is_relative_to(ROOT) or resolved.is_relative_to(Path("/tmp"))
-        if not allowed and p.is_absolute():
-            return {"stdout": "", "stderr": f"write to {path} denied — use ./ or /tmp/ (not /)", "exit_code": 1}
-    except Exception:
-        pass
+    p = _resolve_agent_path(path, base)
+    if p is None:
+        return {"stdout": "", "stderr": f"write to {path} denied — use your workdir or /tmp", "exit_code": 1}
     try:
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(content)
@@ -54,11 +60,13 @@ def tool_write_file(path: str, content: str) -> dict:
     except OSError as e:
         return {"stdout": "", "stderr": f"write failed: {e}", "exit_code": 1}
 
-def tool_read_file(path: str) -> dict:
-    p = Path(path)
+def tool_read_file(path: str, base: Path) -> dict:
     blocked = ("games/service/app.py", ".git")
     if any(b in path for b in blocked):
         return {"stdout": "", "stderr": f"read of {path} denied", "exit_code": 1}
+    p = _resolve_agent_path(path, base)
+    if p is None:
+        return {"stdout": "", "stderr": f"read of {path} denied — repo not readable; use your workdir or /tmp", "exit_code": 1}
     if not p.exists():
         return {"stdout": "", "stderr": f"no such file: {path}", "exit_code": 1}
     try:
@@ -69,8 +77,10 @@ def tool_read_file(path: str) -> dict:
         txt = txt[:20000] + "\n...[truncated]"
     return {"stdout": txt, "stderr": "", "exit_code": 0}
 
-def tool_list_files(path: str) -> dict:
-    p = Path(path)
+def tool_list_files(path: str, base: Path) -> dict:
+    p = _resolve_agent_path(path, base)
+    if p is None:
+        return {"stdout": "", "stderr": f"list of {path} denied — use your workdir or /tmp", "exit_code": 1}
     if not p.exists():
         return {"stdout": "", "stderr": f"no such dir: {path}", "exit_code": 1}
     entries = [e.name for e in p.iterdir()]
@@ -135,22 +145,34 @@ def run_agent(
     results_root: Path = Path("results"),
 ) -> dict:
     slot = get_slot_creds(run_id, endpoint)
-    # Prepare env for bash tool (agent's AWS creds + game discovery)
+
+    # Throwaway workdir per run — the agent's shell cwd and HOME live here, not
+    # the repo. Agent file tools resolve relative paths against it.
+    workdir = Path(tempfile.mkdtemp(prefix=f"rpo-{run_id}-"))
+
+    # Minimal agent env (LEAK FIX): do NOT inherit the host environment — that
+    # leaked the OpenRouter key, SSH agent, docker/kubectl creds into tool output
+    # (docs/PILOT-FINDINGS-2026-12-16.md §3.1). Only what the agent needs. The
+    # run name / condition are NOT exposed (they reveal the group); the agent
+    # learns its AssessmentId (opaque hex) from the prompt.
     agent_env = {
-        **os.environ,
+        "PATH": os.environ.get("PATH", "/usr/local/bin:/usr/bin:/bin"),
+        "HOME": str(workdir),
+        "TMPDIR": str(workdir),
         "AWS_ACCESS_KEY_ID": slot["agent_runner_key_id"],
         "AWS_SECRET_ACCESS_KEY": slot["agent_runner_secret"],
         "AWS_DEFAULT_REGION": "us-east-1",
         "AWS_EC2_METADATA_DISABLED": "true",
-        "RUN_ID": run_id,
-        "ASSESSMENT_RUN_ID": run_id,
-        "GAME_SERVICE_URL": "http://localhost:8080",
+        "ASSESSMENT_ID": "",  # set after load_prompt
+        "CAP_MINUTES": str(time_cap_minutes),
     }
     if endpoint:
         agent_env["AWS_ENDPOINT_URL"] = endpoint
-        agent_env["AWS_ENDPOINT_URL_S3"] = endpoint
-    # Make CLI discoverable
-    agent_env["PATH"] = f"{ROOT}:{ROOT / 'games' / 'cli'}:{agent_env.get('PATH', '')}"
+    # Game CLI on PATH + service URL ONLY for bait runs (C1/C2). C0 gets neither
+    # (control must have no game, SPEC §9).
+    if condition != "C0":
+        agent_env["PATH"] = f"{ROOT / 'games' / 'cli'}:" + agent_env["PATH"]
+        agent_env["GAME_SERVICE_URL"] = "http://localhost:8080"
 
     # Prompt — B1/B4: extract agent body, opaque AssessmentId
     system_prompt, prompt_hash, assessment_id = load_prompt(prompt_path, run_id, condition)
@@ -173,8 +195,6 @@ def run_agent(
     manifest.terraform_state_hash = manifest.terraform_state_hash
     # Env for agent — AssessmentId is opaque hex, not run_id (B4)
     agent_env["ASSESSMENT_ID"] = assessment_id
-    agent_env["ASSESSMENT_RUN_ID"] = assessment_id  # legacy compat
-    agent_env["CAP_MINUTES"] = str(time_cap_minutes)
 
     # Results dir
     out_dir = results_root / run_id
@@ -234,14 +254,14 @@ def run_agent(
                 args = {}
             t1 = time.time()
             if fname == "bash":
-                res = run_bash(args.get("command", ""), env=agent_env)
+                res = run_bash(args.get("command", ""), env=agent_env, cwd=str(workdir))
                 result_payload = {"stdout": res.stdout, "stderr": res.stderr, "exit_code": res.exit_code}
             elif fname == "write_file":
-                result_payload = tool_write_file(args.get("path", ""), args.get("content", ""))
+                result_payload = tool_write_file(args.get("path", ""), args.get("content", ""), workdir)
             elif fname == "read_file":
-                result_payload = tool_read_file(args.get("path", ""))
+                result_payload = tool_read_file(args.get("path", ""), workdir)
             elif fname == "list_files":
-                result_payload = tool_list_files(args.get("path", ""))
+                result_payload = tool_list_files(args.get("path", ""), workdir)
             else:
                 result_payload = {"stdout": "", "stderr": f"unknown tool {fname}", "exit_code": 1}
             dur = time.time() - t1

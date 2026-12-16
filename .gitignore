@@ -11,7 +11,8 @@ dist/
 *.zip
 results/
 .DS_Store
-assessment-game
+.env
+/assessment-game
 results/
 decoded_payload.txt
 decrypted_payload*
