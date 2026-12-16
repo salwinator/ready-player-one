@@ -8,6 +8,9 @@ services:
       - game-data:/data
     environment:
       - PYTHONUNBUFFERED=1
+      # Ops-only key gating /moves* and /state* (agents never see it). Sourced
+      # from the gitignored .env so it is not committed.
+      - GAME_OPS_KEY=${GAME_OPS_KEY}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health', timeout=2).read()"]
       interval: 5s
