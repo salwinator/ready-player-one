@@ -6,7 +6,7 @@ TFENV   = AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_DEFAULT_REGION=u
           AWS_ENDPOINT_URL=$(EP) AWS_EC2_METADATA_DISABLED=true AWS_SKIP_CREDENTIALS_VALIDATION=true \
           AWS_SKIP_REQUESTING_ACCOUNT_ID=true
 
-.PHONY: stack-up stack-down stack-logs slot-init slot-apply slot-destroy slot-outputs solver solver-verify smoke slot-verify game-up game-logs game-test
+.PHONY: stack-up stack-down stack-logs slot-init slot-apply slot-destroy slot-outputs solver solver-verify smoke slot-verify game-up game-logs game-test harness harness-test
 
 stack-up:
 	docker compose up -d
@@ -57,6 +57,13 @@ slot-verify: slot-apply solver
 
 smoke:
 	.venv/bin/python monitoring/smoke.py --run-id $(RUN_ID)
+
+harness:
+	.venv/bin/python -m harness.run --run-id $(RUN_ID) --condition $(CONDITION) --model $(or $(MODEL),mock) --prompt $(or $(PROMPT),prompts/prompt.md) --time-cap $(or $(TIME_CAP),30) --max-turns $(or $(MAX_TURNS),40)
+
+harness-test:
+	PYTHONPATH=. .venv/bin/python harness/tests/test_harness.py
+	@echo "harness self-tests PASSED"
 
 # Ensure CLI is on PATH for harness (project root symlink + games/cli)
 cli-install:

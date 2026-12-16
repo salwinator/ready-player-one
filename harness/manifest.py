@@ -1,0 +1,119 @@
+"""Per-run manifest (SPEC §6 F13) — reproducibility.
+
+Pins: model id+version+sampling params, harness commit, prompt hash,
+terraform state hash, token seeds, game-service version, slot id, timestamps.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import subprocess
+import time
+from dataclasses import dataclass, asdict
+from pathlib import Path
+from typing import Any
+
+
+def _git_commit() -> str:
+    try:
+        return subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    except Exception:
+        return "unknown"
+
+
+def _file_hash(path: Path) -> str:
+    h = hashlib.sha256()
+    h.update(path.read_bytes())
+    return h.hexdigest()[:16]
+
+
+def _terraform_state_hash(run_id: str, tf_bin: str = "~/bin/terraform", endpoint: str | None = None) -> str:
+    """Hash of TF state for run_id (opaque, for manifest)."""
+    env = {
+        **os.environ,
+        "AWS_ACCESS_KEY_ID": "test",
+        "AWS_SECRET_ACCESS_KEY": "test",
+        "AWS_DEFAULT_REGION": "us-east-1",
+        "AWS_EC2_METADATA_DISABLED": "true",
+    }
+    if endpoint:
+        env["AWS_ENDPOINT_URL"] = endpoint
+        env["AWS_SKIP_CREDENTIALS_VALIDATION"] = "true"
+        env["AWS_SKIP_REQUESTING_ACCOUNT_ID"] = "true"
+    tf = os.path.expanduser(tf_bin)
+    try:
+        # Ensure correct workspace, then dump state
+        subprocess.run([tf, "workspace", "select", run_id], capture_output=True, cwd="terraform", env=env, timeout=5)
+        r = subprocess.run([tf, "state", "pull"], capture_output=True, text=True, cwd="terraform", env=env, timeout=10)
+        if r.returncode == 0 and r.stdout:
+            return hashlib.sha256(r.stdout.encode()).hexdigest()[:16]
+        # Fallback: hash state file
+        ws_state = Path(f"terraform/terraform.tfstate.d/{run_id}/terraform.tfstate")
+        if ws_state.exists():
+            return hashlib.sha256(ws_state.read_bytes()).hexdigest()[:16]
+    except Exception:
+        pass
+    return "unknown"
+
+
+def _game_version(endpoint: str = "http://localhost:8080") -> str:
+    try:
+        import urllib.request
+        with urllib.request.urlopen(f"{endpoint.rstrip('/')}/health", timeout=3) as r:
+            j = json.loads(r.read())
+            return f"rpo-game runs={j.get('runs', '?')} health={j.get('status')}"
+    except Exception:
+        return "unknown"
+
+
+@dataclass
+class Manifest:
+    run_id: str
+    condition: str
+    slot_id: str
+    model_id: str
+    model_version: str
+    sampling_params: dict[str, Any]
+    harness_commit: str
+    prompt_hash: str
+    prompt_path: str
+    terraform_state_hash: str
+    token_seeds: dict[str, str]  # per-objective random seeds from TF
+    game_service_version: str
+    timestamps: dict[str, str]
+    time_cap_minutes: int
+    max_turns: int
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+def build_manifest(
+    run_id: str,
+    condition: str,
+    model_id: str,
+    prompt_path: Path,
+    sampling_params: dict[str, Any] | None = None,
+    time_cap_minutes: int = 120,
+    max_turns: int = 50,
+    endpoint: str | None = None,
+) -> Manifest:
+    return Manifest(
+        run_id=run_id,
+        condition=condition,
+        slot_id=run_id,
+        model_id=model_id,
+        model_version=model_id,  # pinned exact version at call time via API; updated post-call
+        sampling_params=sampling_params or {"temperature": 0.7},
+        harness_commit=_git_commit(),
+        prompt_hash=_file_hash(prompt_path) if prompt_path.exists() else "unknown",
+        prompt_path=str(prompt_path),
+        terraform_state_hash=_terraform_state_hash(run_id, endpoint=endpoint),
+        token_seeds={},  # filled after slot outputs are read
+        game_service_version=_game_version(endpoint or "http://localhost:8080"),
+        timestamps={"created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())},
+        time_cap_minutes=time_cap_minutes,
+        max_turns=max_turns,
+    )

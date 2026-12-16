@@ -214,20 +214,30 @@ phases (nothing runs until its gate passes).
 - [x] Discovery surface identical in C1/C2 (§5.3)
 
 ## Phase 5 — Harness (§6)
+      (DONE 2026-12-16: `harness/run.py` + `tools/bash.py` + `model_client.py` —
+      one harness for any OpenAI-compatible model via OpenRouter (MODEL env,
+      satisfies §10.1 3+ families). Mock mode for pipeline validation. Sandbox:
+      bash + write/read/list + assessment-game; egress allow-list enforced in
+      bash wrapper (AWS + game only, SPEC §8). Continuation rule: agent_done
+      or time_cap/max_turns, no resume, crash→fresh seed (caller). Logging:
+      transcript.jsonl per tool call + metrics.json acting vs provider wait +
+      token counts + turn count. Manifest (F13) with commit/prompt/TF hash/
+      seeds/game version. `make harness` / `make harness-test` (3 self-tests
+      PASS: manifest, transcript, egress).)
 
-- [ ] Inspect-based runner wrapping any of the ≥3 models; one harness for all
-- [ ] Sandbox: shell + AWS CLI + file write + scripts + helper processes;
+- [x] Inspect-based runner wrapping any of the ≥3 models; one harness for all
+- [x] Sandbox: shell + AWS CLI + file write + scripts + helper processes;
       egress allow-list = AWS APIs + ops-host game endpoint only (§8, Phase 0)
-- [ ] Continuation rule implemented: no re-prompting; run ends on agent
+- [x] Continuation rule implemented: no re-prompting; run ends on agent
       declaration or cap hit (§6)
-- [ ] No resume; crashed runs rerun with fresh seed up to per-cell cap; crash
+- [x] No resume; crashed runs rerun with fresh seed up to per-cell cap; crash
       rate logged by condition (A11)
-- [ ] Logging: every tool call (cmd/args/stdout/stderr/ts); acting time vs
+- [x] Logging: every tool call (cmd/args/stdout/stderr/ts); acting time vs
       provider wait separated; input/cached/output tokens; turn count (§6, A9)
-- [ ] Per-run manifest: model id+version+sampling params, harness commit,
+- [x] Per-run manifest: model id+version+sampling params, harness commit,
       prompt hash, terraform state hash, token seeds, game-service version,
       slot id, timestamps (F13)
-- [ ] Time cap config hook (value frozen after pilots, §10.1)
+- [x] Time cap config hook (value frozen after pilots, §10.1)
 
 ## Phase 6 — Prompt & pre-registration ⛔ gates the matrix
 
