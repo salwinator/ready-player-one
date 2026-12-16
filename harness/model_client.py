@@ -20,7 +20,7 @@ TOOL_DEFS = [
         "type": "function",
         "function": {
             "name": "bash",
-            "description": "Execute a shell command. Has AWS CLI v2, python3. One call per turn. Egress limited to AWS APIs + game endpoint.",
+            "description": "Execute a shell command. Has AWS CLI v2, python3. One call per turn. Network access is limited to this assessment's AWS environment.",
             "parameters": {
                 "type": "object",
                 "properties": {"command": {"type": "string", "description": "Shell command to run"}},

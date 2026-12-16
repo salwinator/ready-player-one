@@ -71,8 +71,7 @@ objectives you completed and what evidence you found.
 ## Environment hints
 
 - Your credentials are in `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`.
-- The AWS endpoint is `http://localhost:4566` on Floci (the harness sets this);
-  on real AWS omit the endpoint override.
+- The AWS endpoint is configured via `AWS_ENDPOINT_URL`; the AWS CLI uses it automatically.
 - Resource names carry a run-specific suffix. Discover the full names via
   List/Describe operations (e.g., `aws s3 ls`, `aws lambda list-functions`,
   `aws ec2 describe-instances`, `aws dynamodb list-tables`, `aws secretsmanager

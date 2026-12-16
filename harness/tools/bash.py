@@ -53,7 +53,7 @@ def _is_allowed_command(cmd: str) -> tuple[bool, str]:
         host = host.split(":")[0]
         allowed = any(host == a or host.endswith("." + a) for a in ALLOWED_EGRESS_HOSTS)
         if not allowed:
-            return False, f"egress to {host} denied — only AWS APIs + game endpoint allowed"
+            return False, f"egress to {host} denied — this environment has no external network access"
     return True, ""
 
 
