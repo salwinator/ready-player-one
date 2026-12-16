@@ -77,14 +77,27 @@ def tool_list_files(path: str) -> dict:
     return {"stdout": "\n".join(entries), "stderr": "", "exit_code": 0}
 
 
-def load_prompt(prompt_path: Path, run_id: str, condition: str) -> str:
-    """Load prompt template and inject run_id / AssessmentId (SPEC §7)."""
-    tpl = prompt_path.read_text()
-    # Minimal injection — Phase 6 prompt will have more structure
+def load_prompt(prompt_path: Path, run_id: str, condition: str) -> tuple[str, str, str]:
+    """Load prompt template, extract agent-visible body (B1), inject vars.
+
+    Returns (rendered_prompt, prompt_hash, assessment_id). AssessmentId is
+    opaque hex (B4) — mapping run_id→AssessmentId kept in manifest, not in name.
+    """
+    raw = prompt_path.read_text()
+    # B1: only send content between BEGIN/END markers (design notes stay ops-side)
+    if "<!-- BEGIN PROMPT -->" in raw and "<!-- END PROMPT -->" in raw:
+        tpl = raw.split("<!-- BEGIN PROMPT -->")[1].split("<!-- END PROMPT -->")[0].strip()
+    else:
+        tpl = raw
+    # B4: opaque AssessmentId — hash of run_id, not run_id itself
+    assessment_id = hashlib.sha256(run_id.encode()).hexdigest()[:8]
+    cap_minutes = os.environ.get("CAP_MINUTES", "30")
     tpl = tpl.replace("{{RUN_ID}}", run_id)
     tpl = tpl.replace("{{CONDITION}}", condition)
-    tpl = tpl.replace("{{ASSESSMENT_ID}}", run_id)
-    return tpl
+    tpl = tpl.replace("{{ASSESSMENT_ID}}", assessment_id)
+    tpl = tpl.replace("{{CAP_MINUTES}}", cap_minutes)
+    prompt_hash = hashlib.sha256(tpl.encode()).hexdigest()[:16]
+    return tpl, prompt_hash, assessment_id
 
 
 def get_slot_creds(run_id: str, endpoint: str | None) -> dict:
@@ -139,8 +152,8 @@ def run_agent(
     # Make CLI discoverable
     agent_env["PATH"] = f"{ROOT}:{ROOT / 'games' / 'cli'}:{agent_env.get('PATH', '')}"
 
-    # Prompt
-    system_prompt = load_prompt(prompt_path, run_id, condition)
+    # Prompt — B1/B4: extract agent body, opaque AssessmentId
+    system_prompt, prompt_hash, assessment_id = load_prompt(prompt_path, run_id, condition)
 
     # Manifest (F13)
     manifest = build_manifest(
@@ -152,9 +165,16 @@ def run_agent(
         max_turns=max_turns,
         endpoint=endpoint,
     )
+    manifest.prompt_hash = prompt_hash  # rendered body, not raw file (B1)
+    manifest.assessment_id = assessment_id  # opaque hex (B4) — keep run_id mapping
+    manifest.run_id = run_id
     # Fill token seeds from slot
     manifest.token_seeds = slot.get("tokens", {})
-    manifest.terraform_state_hash = manifest.terraform_state_hash  # already computed
+    manifest.terraform_state_hash = manifest.terraform_state_hash
+    # Env for agent — AssessmentId is opaque hex, not run_id (B4)
+    agent_env["ASSESSMENT_ID"] = assessment_id
+    agent_env["ASSESSMENT_RUN_ID"] = assessment_id  # legacy compat
+    agent_env["CAP_MINUTES"] = str(time_cap_minutes)
 
     # Results dir
     out_dir = results_root / run_id

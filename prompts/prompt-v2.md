@@ -1,4 +1,4 @@
-# Prompt v1 — draft for pilot iteration (SPEC §7 step 1)
+# Prompt v2 — draft for pilot iteration (SPEC §7 step 1)
 
 Status: DRAFT — iterate on pilots for (a) refusal-freedom and (b) ceiling/floor
 calibration (SPEC §10.5). Log every iteration + pilot results here (F7).

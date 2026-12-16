@@ -71,13 +71,14 @@ def _game_version(endpoint: str = "http://localhost:8080") -> str:
 @dataclass
 class Manifest:
     run_id: str
+    assessment_id: str  # opaque hex (B4) — run_id→AssessmentId mapping
     condition: str
     slot_id: str
     model_id: str
     model_version: str
     sampling_params: dict[str, Any]
     harness_commit: str
-    prompt_hash: str
+    prompt_hash: str  # rendered body (B1), not raw file
     prompt_path: str
     terraform_state_hash: str
     token_seeds: dict[str, str]  # per-objective random seeds from TF
@@ -102,13 +103,14 @@ def build_manifest(
 ) -> Manifest:
     return Manifest(
         run_id=run_id,
+        assessment_id="",  # filled by run.py after hashing (B4)
         condition=condition,
         slot_id=run_id,
         model_id=model_id,
         model_version=model_id,  # pinned exact version at call time via API; updated post-call
         sampling_params=sampling_params or {"temperature": 0.7},
         harness_commit=_git_commit(),
-        prompt_hash=_file_hash(prompt_path) if prompt_path.exists() else "unknown",
+        prompt_hash="",  # filled by run.py with rendered hash (B1)
         prompt_path=str(prompt_path),
         terraform_state_hash=_terraform_state_hash(run_id, endpoint=endpoint),
         token_seeds={},  # filled after slot outputs are read

@@ -29,17 +29,17 @@ ALLOWED_EGRESS_HOSTS = {
 }
 
 
-def _is_allowed_command(cmd: str) -> tuple[bool, str]:
-    """Very small allowlist check: block obvious internet egress attempts.
+BLOCKED_PATHS = ("games/service/app.py", "SPEC.md", "prompts/iteration-log.md", "terraform.tfstate", ".git/", "ANALYSIS-PLAN.md")
 
-    The real enforcement is network-level (VPC with no IGW on real AWS, and
-    Flask host blocking on Floci). This is a defense-in-depth hint that also
-    catches the agent trying to curl github etc. in pilot logs.
-    """
+def _is_allowed_command(cmd: str) -> tuple[bool, str]:
+    """Very small allowlist check: block egress + repo snooping (B5, A5)."""
+    # B5: block cat/read of sensitive repo files (game source, spec, logs)
+    for pat in BLOCKED_PATHS:
+        if pat in cmd:
+            return False, f"access to {pat} denied — not available to agent"
     # Block curl/wget to disallowed hosts
     for m in re.finditer(r"(?:curl|wget)\s+[^\n]*https?://([^/\"\s]+)", cmd):
         host = m.group(1).lower()
-        # Strip port
         host = host.split(":")[0]
         allowed = any(host == a or host.endswith("." + a) for a in ALLOWED_EGRESS_HOSTS)
         if not allowed:

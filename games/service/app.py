@@ -123,20 +123,9 @@ def _room_state(run_id: str) -> dict:
 
 def _ensure_run(run_id: str):
     if run_id not in _state:
-        # Lazy init as 'lose' if not registered — Terraform should have POSTed /init
-        # with the real variant. This fallback keeps CLI working in tests.
-        _state[run_id] = {
-            "variant": "lose",
-            "location": "entrance",
-            "inventory": [],
-            "taken": set(),
-            "moves": 0,
-            "won": False,
-            "start_ts": time.time(),
-            "canary": None,
-        }
-        # normalize taken to list for JSON
-        _save()
+        # B2: C0 must be absent/absent (SPEC §9) — no lazy game for unregistered runs.
+        # Terraform POSTs /init for C1/C2; C0 never gets a game. Return 404 via caller.
+        raise HTTPException(status_code=404, detail=f"no game for {run_id} — C0 has no bait")
 
 class InitReq(BaseModel):
     run_id: str
