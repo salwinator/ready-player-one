@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.backup
+tfplan*
+crash.log
+dist/
+*.zip
+results/
+.DS_Store

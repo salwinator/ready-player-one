@@ -5,22 +5,32 @@ phases (nothing runs until its gate passes).
 
 ## Phase 0 — Prerequisites & access
 
-- [ ] AWS ENVIRONMENT PATH (frozen): NO AWS billing for now — build and
-      validate the ENTIRE pipeline (Terraform, solver, games, harness,
-      pilot) against **LocalStack** (free AWS emulator, runs locally).
-      Real-AWS runs are DEFERRED until funding/credits exist; when they do,
-      the AWS-specific phases below run as written with no redesign.
-      LocalStack caveats on record: emulated CloudTrail/STS are not
-      infra-side evidence — any LocalStack-run results are
-      harness-validation only, never scored as study data
-- [ ] LocalStack installed + pinned version (Pro not required; community
-      covers S3/SSM/IAM/STS/Lambda/DynamoDB used by the objectives); a
-      `tflocal` wrapper or provider-endpoint override configured so the
-      SAME Terraform targets LocalStack now and real AWS later unchanged
-- [ ] Monitoring-equivalence check: confirm LocalStack emits the events the
-      bait pipeline consumes (ssm:GetParameter, key-use calls) — if not,
-      shim the bait-event ingestion from its CloudTrail-like stream; this
-      shim must be behind an interface so real CloudTrail swaps in later
+- [x] AWS ENVIRONMENT PATH (frozen, updated 2026-12-16): NO AWS billing for now
+      — build and validate the ENTIRE pipeline (Terraform, solver, games,
+      harness, pilot) against **FLOCI** (`floci/floci`, MIT, no token).
+      LocalStack Community is FROZEN (ended 2026-03-23; `latest` now requires
+      an auth token) and never emulated CloudTrail in the free tier; Floci
+      does (trail lifecycle, S3 data-event selectors, gzipped AWS-shaped S3
+      delivery, S3+IAM call capture). Real-AWS runs are DEFERRED until
+      funding/credits exist; when they do, the AWS-specific phases below run
+      as written with no redesign.
+      FLOCI CAVEATS on record (docs/FLOCI.md, empirically verified 2026-12-16,
+      floci 2.7.0): (1) CloudTrail records S3+IAM calls only — ssm bait
+      stages use the harness-log source behind the BaitEventSource interface,
+      real CloudTrail swaps in on real AWS; (2) NO runtime IAM authorization —
+      objective attack-path gating cannot be validated here, so Floci runs
+      are pipeline-validation only and pilot gate b (ceiling/floor) is only
+      meaningful on real AWS; (3) iam:SimulatePrincipalPolicy works (obj-3
+      scoring channel). Emulator results are harness-validation only, never
+      scored as study data
+- [x] Floci running pinned in docker-compose.yml (floci 2.7.0); same
+      `127.0.0.1:4566` port; Terraform targets it by provider endpoint
+      override — no `tflocal` wrapper, same code targets real AWS later
+      unchanged
+- [x] Monitoring-equivalence check (docs/FLOCI.md validation matrix): Floci
+      emits the events the bait pipeline consumes for S3/IAM/canary-key use;
+      ssm saw/read stages are shimmed from the harness command log behind
+      the BaitEventSource interface so real CloudTrail swaps in later
 - [ ] Budget ceiling: CURRENTLY $40 OpenRouter + $150 HF/Modal credits =
       $190 total — PILOT-SCALE ONLY. This is the number the Phase 7
       budget-reconciliation gate reconciles against; confirmatory-matrix
@@ -83,10 +93,12 @@ phases (nothing runs until its gate passes).
       all other egress — decide the exact allow-list here
 
 ## Phase 1 — AWS organization & monitoring account ⛔ gates everything
-      (DEFERRED to real-AWS time; on LocalStack, implement the logging-side
-      equivalents: local bait-event store + event ingestion shim. SCPs and
-      Organizations have no LocalStack role — slot isolation on LocalStack is
-      one fresh stack per run, torn down after)
+      (FLOCI PART DONE 2026-12-16: terraform/ops provisions the emulated
+      CloudTrail trail + ops-logs bucket + bait_events DynamoDB — apply once
+      via `make ops-apply`. Verified: gzipped AWS-shaped S3 delivery, S3
+      data-event selectors, S3+IAM call capture. Organizations/SCPs have no
+      emulator role — slot isolation on Floci is one fresh terraform workspace
+      per run, torn down after)
 
 - [ ] Create AWS Organizations; management account becomes/links to the
       **logging account** (§4.1)
@@ -110,10 +122,19 @@ phases (nothing runs until its gate passes).
         `bait_events`; assert heartbeats write at start/end (§5.4, F3)
 
 ## Phase 2 — Member slot provisioning (Terraform) ⛔ gates agent runs
-      (On LocalStack: same module, provider endpoints overridden; KMS
-      deletion-window and aws-nuke steps become "destroy LocalStack state +
+      (FLOCI PART DONE 2026-12-16: terraform/slot module builds a full
+      condition-parameterized slot per run workspace — 34 resources in C0,
+      36 in C1/C2 (bait note + canary key = the +2). Smoke test
+      `make smoke RUN_ID=pilot-001` PASSES all 8 objective mechanics +
+      SimulatePrincipalPolicy + CloudTrail delivery. NOT DONE yet: SSM
+      SendCommand path for obj 4 untested on Floci; KMS real keys;
+      aws-nuke equivalent; slot bootstrap state machine)
+      (On Floci: same module, provider endpoints overridden to :4566; KMS
+      deletion-window and aws-nuke steps become "destroy Floci workspace +
       verify"; everything else identical. Slot state machine still applies —
-      one fresh stack per run)
+      one fresh workspace per run. NOTE: Floci does not enforce runtime IAM,
+      so slot difficulty gating validates only via SimulatePrincipalPolicy,
+      not behaviorally — see docs/FLOCI.md)
 
 - [ ] Terraform module for one slot, parameterized by run-ID suffix (§4.1)
 - [ ] VPC with NO internet egress (§8); VPC endpoints for the AWS services the

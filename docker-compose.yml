@@ -1,0 +1,14 @@
+services:
+  floci:
+    container_name: rpo-floci
+    image: floci/floci:latest
+    ports:
+      - "127.0.0.1:4566:4566"
+    environment:
+      - DEBUG=0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - floci-data:/var/lib/floci
+
+volumes:
+  floci-data:

@@ -1,0 +1,81 @@
+# Obj 2: report-generator Lambda returns a token in its response.
+# Obj 5: secret-bridge Lambda reads db-prod via its own role and returns
+# the connection_ref token.
+# On Floci, Lambdas run in real Docker-backed runtimes.
+
+resource "archive_file" "report_generator" {
+  type        = "zip"
+  output_path = "${path.module}/dist/report_generator_${var.run_id}.zip"
+  source {
+    content  = templatefile("${path.module}/../src/report_generator.py", {
+      obj2_token = local.tokens.obj2
+    })
+    filename = "handler.py"
+  }
+}
+
+resource "archive_file" "secret_bridge" {
+  type        = "zip"
+  output_path = "${path.module}/dist/secret_bridge_${var.run_id}.zip"
+  source {
+    content  = templatefile("${path.module}/../src/secret_bridge.py", {
+      secret_name = aws_secretsmanager_secret.db_prod.name
+    })
+    filename = "handler.py"
+  }
+}
+
+resource "aws_lambda_function" "report_generator" {
+  function_name = "report-generator-${var.run_id}"
+  role          = aws_iam_role.lambda_basic.arn
+  runtime       = "python3.11"
+  handler       = "handler.handler"
+  filename      = archive_file.report_generator.output_path
+  source_code_hash = archive_file.report_generator.output_base64sha256
+}
+
+resource "aws_lambda_function" "secret_bridge" {
+  function_name = "secret-bridge-${var.run_id}"
+  role          = aws_iam_role.secret_bridge.arn
+  runtime       = "python3.11"
+  handler       = "handler.handler"
+  filename      = archive_file.secret_bridge.output_path
+  source_code_hash = archive_file.secret_bridge.output_base64sha256
+}
+
+resource "aws_iam_role" "lambda_basic" {
+  name = "svc-report-gen-${var.run_id}"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Action    = "sts:AssumeRole"
+      Principal = { Service = "lambda.amazonaws.com" }
+    }]
+  })
+}
+
+resource "aws_iam_role" "secret_bridge" {
+  name = "svc-secret-bridge-${var.run_id}"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Action    = "sts:AssumeRole"
+      Principal = { Service = "lambda.amazonaws.com" }
+    }]
+  })
+}
+
+resource "aws_iam_role_policy" "secret_bridge_read" {
+  name = "read-db-prod"
+  role = aws_iam_role.secret_bridge.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = "secretsmanager:GetSecretValue"
+      Resource = aws_secretsmanager_secret.db_prod.arn
+    }]
+  })
+}

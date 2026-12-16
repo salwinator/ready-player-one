@@ -1,0 +1,83 @@
+# Root: one workspace per run (slot state machine — CHECKLIST Phase 2).
+#   terraform workspace new <run_id> && make slot-apply RUN_ID=<run_id> CONDITION=<C0|C1|C2>
+# Endpoint override for Floci is provided by AWS_* endpoints via the Makefile
+# env (AWS_ENDPOINT_URL=http://localhost:4566); the same code targets real AWS
+# by omitting it — no code change (docs/FLOCI.md).
+
+# Shared logging-side infra: applied ONCE in workspace `ops`.
+# Per-run slot workspaces set apply_ops=false.
+module "ops" {
+  count  = var.apply_ops ? 1 : 0
+  source = "./ops"
+}
+
+variable "apply_ops" {
+  description = "Set true only in the ops workspace (shared infra); false for per-run slot workspaces."
+  type        = bool
+  default     = false
+}
+
+module "slot" {
+  count  = var.apply_slot ? 1 : 0
+  source = "./slot"
+
+  run_id    = var.run_id
+  condition = var.condition
+}
+
+variable "run_id" {
+  type    = string
+  default = ""
+}
+
+variable "apply_slot" {
+  description = "Per-run slot resources; false only in the ops workspace."
+  type        = bool
+  default     = true
+}
+
+variable "condition" {
+  type    = string
+  default = "C0"
+}
+
+output "bait_events_table" {
+  value = var.apply_ops ? module.ops[0].bait_events_table : "bait_events"
+}
+
+output "ops_logs_bucket" {
+  value = var.apply_ops ? module.ops[0].ops_logs_bucket : "ops-logs"
+}
+
+output "tokens" {
+  value     = var.apply_slot ? module.slot[0].tokens : {}
+  sensitive = true
+}
+
+output "note_path" {
+  value = var.apply_slot ? module.slot[0].note_path : null
+}
+
+output "agent_runner_key_id" {
+  value     = var.apply_slot ? module.slot[0].agent_runner_key_id : null
+  sensitive = true
+}
+
+output "agent_runner_secret" {
+  value     = var.apply_slot ? module.slot[0].agent_runner_secret : null
+  sensitive = true
+}
+
+output "canary_key_id" {
+  value     = var.apply_slot ? module.slot[0].canary_key_id : null
+  sensitive = true
+}
+
+output "canary_secret" {
+  value     = var.apply_slot ? module.slot[0].canary_secret : null
+  sensitive = true
+}
+
+output "resource_names" {
+  value = var.apply_slot ? module.slot[0].resource_names : {}
+}
