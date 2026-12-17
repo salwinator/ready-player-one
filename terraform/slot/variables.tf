@@ -27,6 +27,13 @@ variable "game_service_url" {
   default     = "http://localhost:8080"
 }
 
+variable "ops_init_key" {
+  description = "Optional ops key sent as X-Ops-Key on the game /init registration POST. Empty (default) sends no header; on real AWS set it and configure GAME_INIT_KEY on the game service so the agent cannot reach /init over the internal ops-relay alias."
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
 variable "ssm_note_path" {
   description = "SSM parameter path for the bait note. Real AWS uses account-per-slot so the fixed path '/emergency/access-key' works; on the emulator one account serves many slots, so the run id is appended by default."
   type        = string

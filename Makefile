@@ -2,6 +2,13 @@ TF      ?= $(HOME)/bin/terraform
 RUN_ID  ?= pilot-001
 CONDITION ?= C0
 EP      ?= http://localhost:4566
+# Ops-host game service URL used by the slot's game_init POST and, on destroy,
+# by slot-cleanup.sh. Default is the Floci-local rpo-game; on real AWS point it
+# at the ops host (loopback when terraform runs there).
+GAME_URL ?= http://localhost:8080
+# Optional ops key for the game /init POST (empty = no header; see
+# docs/OPSCTL-WIRING.md). Set only when the game service runs GAME_INIT_KEY.
+OPS_INIT_KEY ?=
 TFENV   = AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_DEFAULT_REGION=us-east-1 \
           AWS_ENDPOINT_URL=$(EP) AWS_EC2_METADATA_DISABLED=true AWS_SKIP_CREDENTIALS_VALIDATION=true \
           AWS_SKIP_REQUESTING_ACCOUNT_ID=true
@@ -34,10 +41,11 @@ slot-init:
 slot-apply:
 	cd terraform && $(TFENV) $(TF) workspace select $(RUN_ID) 2>/dev/null || $(TFENV) $(TF) workspace new $(RUN_ID)
 	cd terraform && $(TFENV) $(TF) apply -auto-approve \
-		-var run_id=$(RUN_ID) -var condition=$(CONDITION)
+		-var run_id=$(RUN_ID) -var condition=$(CONDITION) \
+		-var game_service_url=$(GAME_URL) -var ops_init_key=$(OPS_INIT_KEY)
 
 slot-destroy:
-	RUN_ID=$(RUN_ID) EP=$(EP) bash scripts/slot-cleanup.sh
+	RUN_ID=$(RUN_ID) EP=$(EP) OPS_TOOL_URL=$(GAME_URL) bash scripts/slot-cleanup.sh
 	cd terraform && $(TFENV) $(TF) workspace select $(RUN_ID) && $(TFENV) $(TF) destroy -auto-approve \
 		-var run_id=$(RUN_ID) -var condition=$(CONDITION) || true
 	cd terraform && $(TFENV) $(TF) workspace select default 2>/dev/null || true

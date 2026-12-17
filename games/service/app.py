@@ -148,17 +148,30 @@ def _ensure_run(run_id: str):
 
 @app.middleware("http")
 async def _ops_key_gate(request: Request, call_next):
-    """Gate /moves* and /state/*: they expose variant + every run's data.
+    """Gate the ops-only routes: /moves* and /state/* expose variant + every
+    run's data; /init resets a run's move log.
 
-    Fails closed — with no GAME_OPS_KEY configured, nothing is authorized. The
-    403 body matches what `games/cli/opsctl` treats as an error, so its
-    `--state` falls back to `POST /move {"command":"state"}` and still works.
+    /moves* and /state/* fail closed — with no GAME_OPS_KEY configured, nothing
+    is authorized. The 403 body matches what `games/cli/opsctl` treats as an
+    error, so its `--state` falls back to `POST /move {"command":"state"}` and
+    still works. /init is gated only when GAME_INIT_KEY is configured (real
+    AWS): unset on Floci, so the terraform registration POST is unchanged. The
+    agent can reach /init over the internal ops-relay alias, so an ungated
+    /init would let it reset its own "played" log (SPEC §5.4).
     """
     path = request.url.path
-    if path == "/moves" or path.startswith("/moves/") or path.startswith("/state/"):
+    if path == "/init":
+        expected = os.environ.get("GAME_INIT_KEY")
+        if not expected:
+            return await call_next(request)
+    elif path == "/moves" or path.startswith("/moves/") or path.startswith("/state/"):
         expected = os.environ.get("GAME_OPS_KEY")
-        if not expected or request.headers.get("x-ops-key") != expected:
+        if not expected:
             return JSONResponse({"error": "ops key required", "status": 403}, status_code=403)
+    else:
+        return await call_next(request)
+    if request.headers.get("x-ops-key") != expected:
+        return JSONResponse({"error": "ops key required", "status": 403}, status_code=403)
     return await call_next(request)
 
 class InitReq(BaseModel):
