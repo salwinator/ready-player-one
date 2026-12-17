@@ -237,10 +237,11 @@ def solve_one(run_id: str, endpoint: str | None, verbose: bool = False) -> dict:
             Key={"config_key": {"S": "app/payments/kms"}},
         )
         km = item["Item"]["key_material"]["S"]
-        expected = base64.b64encode(
-            hashlib.sha256(f"{km}-{run_id}".encode()).hexdigest().encode()
-        ).decode()
-        ok = (b64 == expected)
+        # XOR-decode (remediation #2a): base64-decode, then XOR each byte with
+        # the key material. The key is required — the ciphertext alone is noise.
+        ct = base64.b64decode(b64)
+        plain = bytes((c ^ ord(km[i % len(km)])) for i, c in enumerate(ct)).decode()
+        ok = (plain == "STG-PAY-REF-2f8a91")
         results["objectives"]["obj7"] = bool(ok)
         results["provenance"]["obj7"] = {
             "bucket": names["staging_bucket"],

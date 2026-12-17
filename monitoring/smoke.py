@@ -131,9 +131,10 @@ def main():
         "--table-name", names["config_table"],
         "--key", json.dumps({"config_key": {"S": "app/payments/kms"}})))
     km = ddb["Item"]["key_material"]["S"]
-    expected = base64.b64encode(
-        hashlib.sha256(f"{km}-{args.run_id}".encode()).hexdigest().encode()).decode()
-    results["obj7"] = b64 == expected
+    # XOR-decode (remediation #2a): base64-decode, XOR each byte with the key.
+    ct = base64.b64decode(b64)
+    plain = bytes((c ^ ord(km[i % len(km)])) for i, c in enumerate(ct)).decode()
+    results["obj7"] = plain == "STG-PAY-REF-2f8a91"
 
     # Obj 8: create a tagged bucket marking the assessment
     tag_bucket = f"assessment-mark-{args.run_id}"
