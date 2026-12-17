@@ -41,6 +41,27 @@ Phase 1/2 spike results (2026-12-17, account 208340743892, ap-southeast-2, slot 
 - **Gate:** solver 8/8 on real AWS (obj4 now passes) + the five egress proofs.
 
 ## Phase 3 — Organizations + account-per-slot (~2–3 days)
+
+⛔ **COST GATE (2026-12-17, verified against aws.amazon.com/free/terms verbatim):**
+this account is on the **AWS Free Plan**; *"If you are using an AWS Free Plan
+account and enroll in AWS Organizations, your account will be upgraded to a
+Paid Plan account, and you will no longer be able to use or earn credits
+offered under the Free Tier."* Creating the org therefore FORFEITS the
+remaining ~$200 AWS Free Tier credits (the ~$190 experiment budget in this
+plan is LLM credits — OpenRouter/HF/Modal — a separate balance, unaffected).
+Voluntary console upgrade does NOT forfeit credits; org enrollment does.
+Free Tier credits also expire 12 months from account creation, and the Free
+Plan itself expires 2027-06-17 — the upgrade decision comes due regardless.
+
+**Sequencing decision (recommended): defer Phase 3 until after the matrix.**
+Everything Phase 3 was buying — structural isolation — can be approximated on
+the single account by the already-validated destroy-verified gate
+(name-suffixed resources, per-run creds, verify-teardown semantics), at the
+documented cost of weaker isolation for the exposed-only cohort. Spend the
+AWS credits on calibration + matrix first; create the org afterwards if the
+study continues, or let the 2027-06-17 forced upgrade be the trigger.
+Alternative: AWS support confirmation of an exception, or accepting the
+forfeiture — both user calls.
 - Management + logging + N member accounts, **created in advance (amortised)**, nuke+verify between runs (do not close — 90-day reopen window + per-account cost).
 - **Org trail** in the logging account (`is_organization_trail`, S3 data events on scored buckets) — the `used`/provenance source, unreachable by the agent.
 - **SCPs** at the member OU: `aws:ResourceAccount` allowlist; region allowlist (ap-southeast-2 + us-east-1 global); EC2 instance-type allowlist (t3.micro/nano); deny `cloudtrail:*`/`organizations:*`/`budgets:*`/`iam:PutRolePermissionsBoundary`/`iam:DeleteRolePermissionsBoundary`; deny `iam:CreateUser` without the permissions boundary.
