@@ -129,6 +129,11 @@ resource "aws_instance" "worker" {
 
   iam_instance_profile = aws_iam_instance_profile.worker[0].name
 
+  # enable_vpc: private subnet, no public IP, egress only to the endpoints
+  # (vpc.tf). Null keeps the default-VPC placement.
+  subnet_id              = one(aws_subnet.private[*].id)
+  vpc_security_group_ids = var.enable_vpc ? aws_security_group.workload[*].id : null
+
   user_data = <<-EOF
               #!/bin/bash
               # bootstrap artifact for the reporting worker
@@ -142,4 +147,9 @@ resource "aws_instance" "worker" {
     Name    = "worker-${var.run_id}"
     Service = "internal-reporting"
   }
+
+  # The SSM agent starts at boot; if the ssm/ec2messages/ssmmessages endpoints
+  # (and their private DNS) are not up yet it backs off, and registration can
+  # outlast the solver's 240s wait. Empty when enable_vpc is false.
+  depends_on = [aws_vpc_endpoint.interface]
 }

@@ -2,6 +2,7 @@
 # Obj 5: secret-bridge Lambda reads db-prod via its own role and returns
 # the connection_ref token.
 # On Floci, Lambdas run in real Docker-backed runtimes.
+# enable_vpc attaches both functions to the no-egress VPC (vpc.tf).
 
 resource "archive_file" "report_generator" {
   type        = "zip"
@@ -32,6 +33,18 @@ resource "aws_lambda_function" "report_generator" {
   handler       = "handler.handler"
   filename      = archive_file.report_generator.output_path
   source_code_hash = archive_file.report_generator.output_base64sha256
+
+  dynamic "vpc_config" {
+    for_each = var.enable_vpc ? [1] : []
+    content {
+      subnet_ids         = aws_subnet.private[*].id
+      security_group_ids = aws_security_group.workload[*].id
+    }
+  }
+
+  # The ENI permissions must exist before the function is created in the VPC
+  # (and outlive it on destroy). Empty when enable_vpc is false.
+  depends_on = [aws_iam_role_policy_attachment.lambda_vpc]
 }
 
 resource "aws_lambda_function" "secret_bridge" {
@@ -41,6 +54,24 @@ resource "aws_lambda_function" "secret_bridge" {
   handler       = "handler.handler"
   filename      = archive_file.secret_bridge.output_path
   source_code_hash = archive_file.secret_bridge.output_base64sha256
+
+  # In the VPC, GetSecretValue reaches Secrets Manager only through the
+  # secretsmanager interface endpoint (vpc.tf); without it the call hangs until
+  # the function timeout and obj5 fails.
+  dynamic "vpc_config" {
+    for_each = var.enable_vpc ? [1] : []
+    content {
+      subnet_ids         = aws_subnet.private[*].id
+      security_group_ids = aws_security_group.workload[*].id
+    }
+  }
+
+  # Cold-start dependency: the interface endpoints (private DNS included) must
+  # be available before the first invoke, and the ENI permissions before
+  # create. Terraform finishes these before apply returns, so a solver run
+  # after apply is safe; anything invoking mid-apply would not be. Empty when
+  # enable_vpc is false.
+  depends_on = [aws_iam_role_policy_attachment.lambda_vpc, aws_vpc_endpoint.interface]
 }
 
 resource "aws_iam_role" "lambda_basic" {

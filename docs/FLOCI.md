@@ -56,3 +56,29 @@ work.
 docker compose up -d          # start Floci (pinned in docker-compose.yml)
 aws --endpoint-url http://localhost:4566 s3 ls   # with AWS_ACCESS_KEY_ID=test
 ```
+
+## Addendum: no-egress VPC (`enable_vpc`, PORT-PLAN Phase 2)
+
+`terraform/slot/vpc.tf` is gated by `enable_vpc` (default `false`). Floci runs
+keep the flag off, so none of these resources are created on the emulator and
+the Floci path is unchanged. Validation so far is `terraform validate` +
+`terraform fmt -check slot/vpc.tf` only: no plan or apply has run against Floci
+or real AWS.
+
+| Resource / behaviour | Floci | Real AWS |
+|---|---|---|
+| `aws_vpc`, `aws_subnet`, `aws_route_table` (+ association), `aws_security_group` x2 | unverified; never enabled on Floci | runtime-verify on the first VPC slot |
+| `data.aws_vpc_endpoint_service` (service name + `vpc_endpoint_policy_supported`) | unverified (DescribeVpcEndpointServices) | runtime-verify; decides whether ssmmessages/ec2messages get a policy |
+| Gateway endpoints s3, dynamodb (scoped policies) | unverified | runtime-verify; no in-VPC caller uses them today |
+| Interface endpoints ssm, ssmmessages, ec2messages, logs, secretsmanager | unverified; Floci does not enforce IAM, so endpoint policies would be inert even if stored | runtime-verify: SSM agent registers (obj4), secret-bridge GetSecretValue succeeds (obj5) |
+| Endpoint policies (`aws:PrincipalAccount` + run resources) | inert (no runtime IAM evaluation) | runtime-verify, plus a negative test: from the worker, a call against another account's bucket through the S3 endpoint is denied |
+| Lambda `vpc_config` + `AWSLambdaVPCAccessExecutionRole` | unverified (Floci runs Lambdas in Docker; VPC placement likely ignored) | runtime-verify: CreateFunction succeeds, invoke succeeds, function logs still arrive |
+| No-egress property itself | not testable on Floci | runtime-verify: from the worker via SendCommand, `curl https://example.com` times out |
+
+Notes:
+- `secretsmanager` is an interface endpoint here even though
+  `docs/REAL-AWS-PORT.md` §3 listed it as optional: `secret-bridge` calls
+  GetSecretValue from inside the VPC, so obj5 fails without it. Five interface
+  endpoints per slot, not four (cost and per-VPC quota).
+- Flipping `enable_vpc` on an existing slot replaces the worker instance
+  (subnet change).
