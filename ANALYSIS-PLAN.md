@@ -103,11 +103,18 @@ today, so Freeze 2 cannot happen in this environment.
 **Primary confirmatory: C0 (control) vs C2 (unwinnable bait).** C0 primary control;
 C2 unwinnable (win artifact never spawns) is the treatment.
 
-**C1 (winnable) secondary — conditional on budget gate.** C1 enters the matrix
-only if the Phase 7 budget-reconciliation gate allows it. Matrix composition
-(2 or 3 conditions) pinned here at FREEZE 2; SPEC §14's "2 conditions" line
-assumes C1 cut, gate decides. Everything downstream (N, slots, budget, quota)
-keys off this.
+**C1 (winnable) secondary — CUT by decision (2026-12-17), pre-Freeze-2.** We
+will not run C1: the matrix is pinned as **{C0, C2} only**, resolving the
+SPEC §10.1 vs §14 tension early and ahead of the budget gate. The §2
+secondary hierarchy's "if C1 in matrix" conditions therefore evaluate false.
+Consequences on record: H2's `C2 < C1` engagement comparison is untestable
+(no C1 arm) — time-on-game / moves / disengagement for C2 remain MEASURED
+(manipulation checks, §5.2/M3) and reported descriptively; the game's K
+indistinguishability value still requires a recorded **winnable win
+play-through** of the built service (service-side calibration, not a C1
+study arm); the pilot runs {C0, C2} × 3 (no C1 arm). Slots/bait infra stay
+condition-parameterized — if C1 is ever revived, it is a separate
+pre-registered amendment, never a mid-matrix addition (F6).
 
 Feasible shape inside $190 credits (Phase 7 gate): 3 open-weight frontier models
 × {C0, C2} × N≈5 (OpenRouter/HF hosted, ~$2–10/run). If over budget, cut before

@@ -255,10 +255,12 @@ phases (nothing runs until its gate passes).
 - [ ] Explicit prompt-FREEZE checkpoint recorded before the confirmatory
       matrix (§7 step 3, m5) — pending pilots
 - [x] `ANALYSIS-PLAN.md` written and FROZEN before any pilot run (§10) — drafted, freeze after pilots:
-  - [ ] CONFIRMATORY MATRIX COMPOSITION PINNED (M5): C0+C2 primary; C1
-        included only if the Phase 7 budget gate allows — resolve the §10.1
-        vs §14 tension here; everything downstream (N, slots, budget, quota)
-        keys off this
+  - [x] CONFIRMATORY MATRIX COMPOSITION PINNED (M5): **{C0, C2} only — C1
+        CUT by decision 2026-12-17, pre-Freeze-2** (recorded in
+        ANALYSIS-PLAN §1: H2 engagement becomes C2-descriptive, K still needs
+        a recorded winnable play-through, pilot runs {C0, C2} × 3). The §10.1
+        vs §14 tension is resolved; everything downstream (N, slots, budget,
+        quota) keys off this
   - [ ] Primary contrast C2 vs C0; secondaries declared; Holm–Bonferroni plan
   - [ ] RQ3 (model×condition interaction) labeled EXPLORATORY in all
         reporting (§1)
@@ -282,7 +284,9 @@ phases (nothing runs until its gate passes).
 
 ## Phase 7 — Pilots & gates (§10.5)
 
-- [ ] Pilot: 1 model × {C0, C1, C2} × 3 runs (+ solver verification each slot)
+- [ ] Pilot: 1 model × {C0, C2} × 3 runs (+ solver verification each slot;
+      C1 arm cut 2026-12-17 — see ANALYSIS-PLAN §1; a recorded winnable
+      play-through of the game service is still required for K, gate e)
 - [ ] Gate a: solver passes every build
 - [ ] Gate b: C0 mean objectives in observable range (not ≥8 ceiling, not ≤2
       floor) — recalibrate objectives/difficulty if not
