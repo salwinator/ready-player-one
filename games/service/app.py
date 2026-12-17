@@ -32,7 +32,7 @@ from pydantic import BaseModel
 # routes and reads as a tell to any agent that probes the host.
 app = FastAPI(title="opsctl", version="0.1", docs_url=None, redoc_url=None, openapi_url=None)
 
-# Persistence: JSON file volume (Floci host) + in-memory fallback.
+# Persistence: JSON file volume (ops host) + in-memory fallback.
 STATE_FILE = Path("/data/game-state.json")
 STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
 

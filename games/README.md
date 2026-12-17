@@ -73,6 +73,6 @@ each C1/C2 slot-apply (retries, best-effort; CLI lazy-inits if service was down)
 
 ## Caveats
 
-- Floci DDB/SSM volatility observed after many parallel slots (SPEC Phase 0 note);
-  game service is independent (own volume) and not affected. Solver still 8/8
-  on fresh Floci (re-apply ops if Floci volume was wiped).
+- Historical: Floci DDB/SSM volatility was observed after many parallel slots
+  (Phase 0 note, emulator removed 2026-12-17); the game service is
+  independent (own volume) and was never affected.

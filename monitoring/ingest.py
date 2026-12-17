@@ -4,16 +4,13 @@ Stages: saw / read / played / used, plus run_lifecycle heartbeats (F3) and
 exposure (the SPEC 5.3 pre-registered definition: any utility invocation OR
 any ssm:GetParameter on the note path).
 
-Sources, resolved by environment (docs/FLOCI.md):
-- CloudTrailSource: native trail logs (gzipped S3 delivery). Default for
-  "used" (canary-key calls) and S3/IAM provenance events. Works on real AWS
-  unchanged; on Floci it covers S3+IAM calls only.
+Sources (the emulator is removed, 2026-12-17 — real AWS only):
+- CloudTrailSource: native trail logs (gzipped S3 delivery). The source for
+  "used" (canary-key calls), S3/IAM provenance events, and the ssm stages
+  ("saw": ssm:DescribeParameters, "read": ssm:GetParameter on the note path).
 - HarnessLogSource: the ops-side record of every tool call the harness
-  executed (SPEC 6 logging). On Floci this is the source for ssm stages
-  ("saw": ssm:DescribeParameters, "read": ssm:GetParameter on the note path)
-  because Floci's CloudTrail does not record SSM calls. On real AWS,
-  CloudTrailSource provides those and the harness source remains a
-  cross-check only.
+  executed (SPEC 6 logging) — a cross-check against CloudTrailSource, and
+  the historical source for ssm stages during the emulator pilots.
 
 All sources normalize to the same BaitEvent shape and land in the
 bait_events DynamoDB table (ops module).

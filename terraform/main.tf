@@ -1,8 +1,8 @@
 # Root: one workspace per run (slot state machine — CHECKLIST Phase 2).
 #   terraform workspace new <run_id> && make slot-apply RUN_ID=<run_id> CONDITION=<C0|C1|C2>
-# Endpoint override for Floci is provided by AWS_* endpoints via the Makefile
-# env (AWS_ENDPOINT_URL=http://localhost:4566); the same code targets real AWS
-# by omitting it — no code change (docs/FLOCI.md).
+# Real AWS only (the emulator was removed 2026-12-17): caller env supplies
+# AWS_PROFILE/region; AWS_ENDPOINT_URL stays unset — a stray endpoint variable
+# would silently redirect the provider (hard-refused in the solver/harness).
 
 # Shared logging-side infra: applied ONCE in workspace `ops`.
 # Per-run slot workspaces set apply_ops=false.
@@ -70,7 +70,7 @@ module "slot" {
 }
 
 variable "ssm_note_path" {
-  description = "Bait note parameter path. Null = '/emergency/access-key-<run_id>' (emulator); real AWS account-per-slot uses the fixed SPEC path '/emergency/access-key'."
+  description = "Bait note parameter path. Null = the fixed SPEC path '/emergency/access-key' (safe: the destroy-verified gate requires zero /emergency/* params between runs)."
   type        = string
   default     = null
 }
@@ -87,9 +87,9 @@ variable "enable_worker" {
 }
 
 variable "use_latest_al2023" {
-  description = "Resolve the pinned AL2023 AMI via data source (real AWS); false on Floci keeps the placeholder."
+  description = "Resolve the pinned AL2023 AMI via data source. True on real AWS (default; the placeholder was the emulator path, removed 2026-12-17)."
   type        = bool
-  default     = false
+  default     = true
 }
 
 variable "enable_vpc" {

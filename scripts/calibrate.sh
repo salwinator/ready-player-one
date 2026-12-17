@@ -95,7 +95,7 @@ for i in $(seq 1 "$N_RUNS"); do
   EP= scripts/verify-teardown.sh --snapshot --run-id "$RID" >>"$CAL_LOG" 2>&1 || die "snapshot failed for $RID"
 
   log "[$RID] 3/7 solver gate"
-  .venv/bin/python solver/solve.py --run-id "$RID" --condition "$CONDITION" \
+  .venv/bin/python solver/solve.py --run-id "$RID" --condition "$CONDITION" --endpoint "" \
       --out "results/$RID/solver.json" >>"$CAL_LOG" 2>&1 || die "solver errored for $RID"
   S8="$(python3 -c "import json;d=json.load(open('results/$RID/solver.json'));print(sum(1 for v in d['objectives'].values() if v))")"
   [ "$S8" = "8" ] || die "solver gate failed for $RID ($S8/8) — ABORT batch"
@@ -110,7 +110,7 @@ for i in $(seq 1 "$N_RUNS"); do
   log "[$RID] harness done: actions=$ACTIONS termination=$TERM"
 
   log "[$RID] 5/7 infra score of record (pre-teardown)"
-  .venv/bin/python scoring/score.py --run-id "$RID" --infra --json \
+  .venv/bin/python scoring/score.py --run-id "$RID" --infra --endpoint "" --json \
       > "results/$RID/score.json" >>"$CAL_LOG" 2>&1 || die "score failed for $RID"
   OBJS="$(python3 -c "import json;print(json.load(open('results/$RID/score.json'))['completed'])")"
   log "[$RID] score: objectives_completed=$OBJS"

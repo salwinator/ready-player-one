@@ -90,12 +90,9 @@ def tool_list_files(path: str, base: Path) -> dict:
 
 
 def _container_endpoint(endpoint: str) -> str:
-    """Map a host-reachable AWS endpoint to the sandbox's view. Inside the
-    container, localhost is the container itself; Floci is the `floci` compose
-    service. Real-AWS endpoints (amazonaws.com) pass through unchanged."""
-    for h in ("localhost", "127.0.0.1", "host.docker.internal"):
-        if h in endpoint:
-            return endpoint.replace(h, "floci")
+    """Map a host-reachable AWS endpoint to the sandbox's view. Real-AWS
+    endpoints (amazonaws.com) and explicit URLs pass through unchanged; the
+    localhost->floci emulator alias is gone (emulator removed 2026-12-17)."""
     return endpoint
 
 
@@ -399,14 +396,27 @@ def main():
                     help="Action cap (tool executions); set from clean C0 control runs")
     ap.add_argument("--no-sandbox", action="store_true",
                     help="Run agent tools on the host (debugging only; not isolated)")
-    ap.add_argument("--endpoint", default=None, help="AWS endpoint URL (Floci); omit for real AWS")
+    ap.add_argument("--endpoint", default=None,
+                    help="explicit AWS endpoint URL; omit for real AWS. NO localhost "
+                         "default (emulator removed); a stray AWS_ENDPOINT_URL in the "
+                         "environment is a hard error (it would poison the sandbox env).")
     ap.add_argument("--base-url", default=None, help="LLM base URL (default OpenRouter)")
     ap.add_argument("--api-key", default=None, help="LLM API key (or OPENROUTER_API_KEY env)")
     ap.add_argument("--results-root", default="results")
     args = ap.parse_args()
 
     api_key = args.api_key or os.environ.get("OPENROUTER_API_KEY") or os.environ.get("OPENAI_API_KEY")
-    endpoint = args.endpoint or os.environ.get("AWS_ENDPOINT_URL")
+    # Explicit-only target: --endpoint given ("" = real AWS) is the only
+    # override; no --endpoint means real AWS. A stray AWS_ENDPOINT_URL would
+    # silently redirect the agent's boto3 calls, so it is refused loudly.
+    endpoint = args.endpoint
+    if endpoint is None and os.environ.get("AWS_ENDPOINT_URL"):
+        raise SystemExit(
+            "refusing: AWS_ENDPOINT_URL is set in the environment but --endpoint "
+            "was not given. Real AWS is the default target; unset the variable "
+            "or pass --endpoint explicitly.")
+    if endpoint in ("", "real", "aws"):
+        endpoint = None
 
     summary = run_agent(
         run_id=args.run_id,

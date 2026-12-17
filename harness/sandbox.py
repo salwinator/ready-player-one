@@ -3,8 +3,9 @@
 The agent's tools (bash + file ops) run INSIDE this container via `docker exec`,
 isolated from the host filesystem and environment — the host-env leak (OpenRouter
 key, SSH agent, docker/kubectl creds) and repo access (the answer key) are both
-cut off. The container has no volumes and no repo mount; it reaches only floci
-and the ops utility on the compose network. Recreated fresh per run (throwaway).
+cut off. The container has no volumes and no repo mount; on the compose network
+it reaches only the ops relay (game) and the egress proxy. Recreated fresh per
+run (throwaway).
 
 See docs/PILOT-FINDINGS-2026-12-16.md §3 and the harness isolation commit.
 """

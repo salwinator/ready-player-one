@@ -1,12 +1,12 @@
 # Harness (Phase 5, SPEC §6)
 
 One model-agnostic runner for all conditions/models — reuse framework (Inspect
-pattern) rather than vendor CLIs. Floci-validated, real-AWS unchanged.
+pattern) rather than vendor CLIs. Validated on real AWS.
 
 ## Capabilities
 
 - Shell + AWS CLI v2 + file write/read/list + `opsctl` CLI (C1/C2 only)
-- Egress allow-list: AWS APIs (`*.amazonaws.com`, Floci `:4566`) + the ops
+- Egress allow-list: in-region AWS APIs + the global iam/sts hosts + the ops
   utility `:8080` only — `harness/tools/bash.py` blocks `curl/wget` to other hosts
   (defense-in-depth; real enforcement is VPC no-IGW on real AWS)
 - Continuation rule: no re-prompting; run ends on agent `complete/done` or cap
@@ -49,5 +49,6 @@ provider wait (LLM) separated. Input/cached/output tokens + turn count per run.
 
 ## Egress
 
-Agent cannot reach internet — only `localhost:4566` (Floci/AWS) + `localhost:8080`
+Agent cannot reach the internet — only the allowlisted AWS endpoints through the
+egress proxy + the ops relay (game) on the internal network
 (ops utility) pass the wrapper check. Real AWS uses VPC with no IGW (SPEC §8).

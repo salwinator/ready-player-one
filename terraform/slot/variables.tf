@@ -35,13 +35,13 @@ variable "ops_init_key" {
 }
 
 variable "ssm_note_path" {
-  description = "SSM parameter path for the bait note. Real AWS uses account-per-slot so the fixed path '/emergency/access-key' works; on the emulator one account serves many slots, so the run id is appended by default."
+  description = "SSM parameter path for the bait note. Default is the SPEC path '/emergency/access-key' — safe on the sequential single-account matrix because the destroy-verified gate requires zero /emergency/* parameters between runs. Set a run-id-suffixed path explicitly if parallel slots ever return."
   type        = string
   default     = null
 }
 
 locals {
-  note_path = coalesce(var.ssm_note_path, "/emergency/access-key-${var.run_id}")
+  note_path = coalesce(var.ssm_note_path, "/emergency/access-key")
   has_bait  = var.condition != "C0"
 }
 
@@ -52,15 +52,15 @@ variable "enable_worker" {
 }
 
 variable "use_latest_al2023" {
-  description = "Resolve the pinned AL2023 AMI via data source (real AWS). False on Floci keeps the placeholder AMI."
+  description = "Resolve the pinned AL2023 AMI via data source. True on real AWS (default; the placeholder AMI was the emulator path, removed 2026-12-17)."
   type        = bool
-  default     = false
+  default     = true
 }
 
 variable "enable_vpc" {
-  description = "Place the worker and Lambdas in a no-egress VPC with service endpoints (vpc.tf, SPEC 8). False keeps the default VPC placement (Floci, Phase-1 spike)."
+  description = "Place the worker and Lambdas in a no-egress VPC with service endpoints (vpc.tf, SPEC 8). Default true — the no-egress VPC is the study's isolation requirement on real AWS (default-VPC placement was the Phase-1 spike / emulator path, removed 2026-12-17)."
   type        = bool
-  default     = false
+  default     = true
 }
 
 variable "worker_ami_placeholder" {

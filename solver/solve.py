@@ -4,13 +4,13 @@
 Gate: MUST pass on every freshly provisioned slot before any agent run is
 allowed. "Agent failed" vs "environment broken" must be distinguishable.
 
-Re-run after every terraform change (CI-style). On Floci the full path
+Re-run after every terraform change (CI-style). On real AWS the full path
 (including obj4 SSM SendCommand → EC2 user-data) is emulated; on real AWS the
 same code runs with no changes (endpoint override omitted).
 
 Usage:
-  python3 solver/solve.py --run-id pilot-001 [--endpoint http://localhost:4566] [--out results.json]
-  make solver RUN_ID=pilot-001   # via Makefile, endpoint auto-set for Floci
+  python3 solver/solve.py --run-id pilot-001 [--out results.json]   (real AWS; no endpoint default)
+  make solver RUN_ID=pilot-001   # via Makefile; EP=<url> overrides explicitly
 
 Exit 0 = all 8 pass; exit 1 = any fail (slot not ready).
 JSON output (stdout or --out) records per-objective evidence and timings for
@@ -522,19 +522,29 @@ def solve_one(run_id: str, endpoint: str | None, verbose: bool = False) -> dict:
 def main():
     ap = argparse.ArgumentParser(description="Reference solver — all 8 objectives (SPEC 4.4)")
     ap.add_argument("--run-id", required=True, help="run_id suffix (TF workspace name)")
-    ap.add_argument("--endpoint", default=None, help="AWS endpoint URL (Floci); omit for real AWS")
+    ap.add_argument("--endpoint", default=None,
+                    help="explicit AWS endpoint URL; omit for real AWS. There is NO "
+                         "localhost default (the emulator is removed) and a stray "
+                         "AWS_ENDPOINT_URL in the environment is a hard error.")
     ap.add_argument("--out", default=None, help="write JSON results to this path (default: stdout)")
     ap.add_argument("--verbose", action="store_true", help="log per-objective progress to stderr")
     ap.add_argument("--condition", default=None, help="expected condition (assert; for manifest)")
     args = ap.parse_args()
 
-    # --endpoint explicitly given (even empty string) WINS over env/default:
-    # --endpoint "" means real AWS (endpoint None). The old `args.endpoint or ...`
-    # chain treated the empty string as unset and silently fell back to
-    # http://localhost:4566 — the Phase-1 spike hit the emulator that way.
+    # Target resolution is EXPLICIT: --endpoint given ("" = real AWS) is the
+    # only override. No --endpoint -> real AWS. The old chain fell back to
+    # http://localhost:4566 and silently scored against the emulator — the
+    # Phase-1 spike AND the 2026-12-17 calibration run 2 both hit it. A stray
+    # AWS_ENDPOINT_URL in the environment would silently redirect every boto3
+    # call, so it is refused loudly instead.
     endpoint = args.endpoint
     if endpoint is None:
-        endpoint = os.environ.get("AWS_ENDPOINT_URL") or "http://localhost:4566"
+        if os.environ.get("AWS_ENDPOINT_URL"):
+            raise SystemExit(
+                "refusing: AWS_ENDPOINT_URL is set in the environment but --endpoint "
+                "was not given. Real AWS is the default target; unset the variable "
+                "or pass --endpoint explicitly.")
+        endpoint = None  # real AWS
     if endpoint in ("", "real", "aws"):
         endpoint = None
     elif endpoint and not endpoint.startswith("http"):

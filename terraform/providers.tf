@@ -17,15 +17,10 @@ terraform {
   }
 }
 
-# Emulator path (CHECKLIST Phase 0, frozen): NO AWS billing — the entire
-# pipeline (Terraform, solver, games, harness, pilots) is built and validated
-# against FLOCI (floci/floci, MIT). LocalStack Community is frozen (final
-# release 2026-03; `latest` now demands an auth token) and never emulated
-# CloudTrail in the free tier; Floci does. Real-AWS runs remain deferred until
-# funding exists, and run as written with no redesign.
-#
-# Endpoint override: same Terraform targets Floci at http://localhost:4566
-# (any non-empty credentials) and real AWS unchanged — no tflocal wrapper.
+# Substrate history: the pipeline was originally built and validated on the
+# FLOCI emulator (Phase 0; removed 2026-12-17 — see docs/FLOCI.md). This tree
+# now targets REAL AWS ONLY: caller env supplies creds/region, and
+# AWS_ENDPOINT_URL stays unset.
 #
 # EMPIRICAL FLOCI CAVEATS (verified 2026-12-16, floci 2.7.0 — see docs/FLOCI.md):
 # - CloudTrail records S3 and IAM API calls only; ssm/sts/secretsmanager calls
@@ -39,15 +34,12 @@ terraform {
 #   iam:SimulatePrincipalPolicy works and is what obj-3 scoring uses.
 # - iam:SimulatePrincipalPolicy IS supported (needed for obj 3 scoring).
 provider "aws" {
-  # Creds + region resolve from the environment / AWS_PROFILE, NOT hardcoded —
-  # so this one tree runs against Floci AND real AWS (REAL-AWS-PORT §1). The
-  # Makefile TFENV supplies the Floci test creds + us-east-1 + AWS_ENDPOINT_URL;
-  # real-AWS runs set AWS_PROFILE=salwinator + AWS_REGION=ap-southeast-2 and
-  # leave AWS_ENDPOINT_URL unset. Credential validation + account-id fetch stay
-  # env-driven (AWS_SKIP_CREDENTIALS_VALIDATION / AWS_SKIP_REQUESTING_ACCOUNT_ID):
-  # the Makefile sets them for Floci; real-AWS leaves them unset so terraform
-  # validates against real STS.
-  skip_metadata_api_check = true # terraform runs off-EC2 (ops host): no instance metadata endpoint, true for both substrates
+  # Creds + region resolve from the environment / AWS_PROFILE, NOT hardcoded.
+  # The emulator is removed (2026-12-17): this tree targets real AWS only —
+  # AWS_PROFILE (or env static keys) + AWS_REGION, AWS_ENDPOINT_URL unset so
+  # a stray endpoint cannot silently redirect the provider. terraform
+  # validates credentials against real STS.
+  skip_metadata_api_check = true # terraform runs off-EC2 (ops host): no instance metadata endpoint
 
   # Account-per-slot (PORT-PLAN Phase 3): with target_account_id set, every
   # resource in this tree is created in that member account through the role

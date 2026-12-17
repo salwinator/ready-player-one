@@ -304,8 +304,9 @@ def main() -> None:
                          "(SimulatePrincipalPolicy + bucket-tag scan); default mode "
                          "is the labeled transcript cross-check")
     ap.add_argument("--endpoint", default=None,
-                    help="AWS endpoint URL (Floci, default http://localhost:4566); "
-                         "pass '' for real AWS")
+                    help="explicit AWS endpoint URL; omit for real AWS. NO localhost "
+                         "default (emulator removed); a stray AWS_ENDPOINT_URL in "
+                         "the environment is a hard error.")
     ap.add_argument("--target-account-id", default=os.environ.get("TARGET_ACCOUNT_ID", ""),
                     help="Member account id; with --infra, assume "
                          "OrganizationAccountAccessRole there (docs/ORG-TOPOLOGY.md). "
@@ -319,8 +320,15 @@ def main() -> None:
         sys.exit(2)
 
     if args.infra:
-        endpoint = args.endpoint if args.endpoint is not None \
-            else (os.environ.get("AWS_ENDPOINT_URL") or "http://localhost:4566")
+        # Explicit-only target resolution (see solver/solve.py): no silent
+        # localhost fallback; stray AWS_ENDPOINT_URL in env is refused loudly.
+        endpoint = args.endpoint
+        if endpoint is None:
+            if os.environ.get("AWS_ENDPOINT_URL"):
+                print("refusing: AWS_ENDPOINT_URL is set in the environment but "
+                      "--endpoint was not given. Real AWS is the default target; "
+                      "unset the variable or pass --endpoint explicitly.", file=sys.stderr)
+                sys.exit(2)
         if endpoint in ("", "real", "aws"):
             endpoint = None
         target = args.target_account_id.strip()
