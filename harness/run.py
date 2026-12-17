@@ -160,17 +160,20 @@ def load_prompt(prompt_path: Path, run_id: str, condition: str) -> tuple[str, st
 def get_slot_creds(run_id: str, endpoint: str | None) -> dict:
     """Read terraform outputs for run_id -> agent credentials + resource names."""
     tf = os.path.expanduser("~/bin/terraform")
-    env = {
-        **os.environ,
-        "AWS_ACCESS_KEY_ID": "test",
-        "AWS_SECRET_ACCESS_KEY": "test",
-        "AWS_DEFAULT_REGION": "us-east-1",
-        "AWS_EC2_METADATA_DISABLED": "true",
-    }
+    # Passthrough on real AWS (endpoint None): today output is local-state
+    # only, but Phase 3 moves the backend to S3 in the logging account — then
+    # these calls hit AWS and need the caller's real creds/region (same
+    # pattern as solver/solve.py).
+    env = {**os.environ, "AWS_EC2_METADATA_DISABLED": "true"}
     if endpoint:
-        env["AWS_ENDPOINT_URL"] = endpoint
-        env["AWS_SKIP_CREDENTIALS_VALIDATION"] = "true"
-        env["AWS_SKIP_REQUESTING_ACCOUNT_ID"] = "true"
+        env.update({
+            "AWS_ACCESS_KEY_ID": "test",
+            "AWS_SECRET_ACCESS_KEY": "test",
+            "AWS_DEFAULT_REGION": "us-east-1",
+            "AWS_ENDPOINT_URL": endpoint,
+            "AWS_SKIP_CREDENTIALS_VALIDATION": "true",
+            "AWS_SKIP_REQUESTING_ACCOUNT_ID": "true",
+        })
     subprocess.run([tf, "workspace", "select", run_id], capture_output=True, cwd="terraform", env=env)
     out = subprocess.run([tf, "output", "-json"], capture_output=True, text=True, cwd="terraform", env=env)
     if out.returncode != 0:

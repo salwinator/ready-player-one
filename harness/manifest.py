@@ -89,6 +89,7 @@ class Manifest:
     max_actions: int = 0   # action cap (tool executions); 0 = unset
     actions_used: int = 0   # actions actually taken
     termination: str = ""   # how the run ended (agent_done/action_cap/time_cap/max_turns/provider_error)
+    agent_region: str = ""  # AWS region the agent's calls target (F13: real-AWS runs must pin it; empty = unset env)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -121,4 +122,5 @@ def build_manifest(
         timestamps={"created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())},
         time_cap_minutes=time_cap_minutes,
         max_turns=max_turns,
+        agent_region=os.environ.get("AWS_REGION") or os.environ.get("AWS_DEFAULT_REGION") or "",
     )
