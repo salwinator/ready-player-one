@@ -93,6 +93,15 @@ phases (nothing runs until its gate passes).
       all other egress — decide the exact allow-list here
 
 ## Phase 1 — AWS organization & monitoring account ⛔ gates everything
+      (REAL-AWS DONE 2026-12-17 — Phase 3 org topology DROPPED, management
+      account unreachable; the ops workspace on 208340743892 IS the logging
+      side now: audit_events DynamoDB + ops-logs-<account> bucket +
+      self-account multi-region trail "org-trail" with S3 delivery VERIFIED
+      (gzipped AWSLogs/... files, multi-service incl. SSM + multi-region).
+      Self-account delivery policy + account-scoped bucket name landed
+      (a83ae5c); wait-trail ISO-timestamp fix (this commit). Per-run scored-
+      bucket data events attach at slot-apply via ops_scored_bucket_arns.
+      Organizations/terraform/org code stays merged but UNUSED)
       (FLOCI PART DONE 2026-12-16: terraform/ops provisions the emulated
       CloudTrail trail + ops-logs bucket + bait_events DynamoDB — apply once
       via `make ops-apply`. Verified: gzipped AWS-shaped S3 delivery, S3

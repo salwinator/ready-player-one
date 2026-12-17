@@ -211,7 +211,14 @@ if [ "$MODE" = "--wait-trail" ]; then
   while :; do
     STATUS="$(aws ${EPARGS:-} cloudtrail get-trail-status --name "$TRAIL" --output json 2>/dev/null || echo '{}')"
     IS_LOGGING="$(jq -r '.IsLogging // false' <<<"$STATUS")"
-    LATEST="$(jq -r '.LatestDeliveryTime // 0' <<<"$STATUS")"
+    # AWS CLI renders CloudTrail timestamps as ISO strings EVEN in JSON
+    # output; normalize to epoch before the integer comparison (the raw
+    # string made [ -gt ] fail with "integer expression expected" forever).
+    LATEST_RAW="$(jq -r '.LatestDeliveryTime // empty' <<<"$STATUS")"
+    LATEST=0
+    if [ -n "$LATEST_RAW" ] && [ "$LATEST_RAW" != "null" ]; then
+      LATEST="$(python3 -c "import datetime,sys; print(int(datetime.datetime.fromisoformat(sys.argv[1].replace('Z','+00:00')).timestamp()))" "$LATEST_RAW" 2>/dev/null || echo 0)"
+    fi
     if [ "$IS_LOGGING" = "true" ] && [ "$LATEST" -gt "$THRESHOLD" ]; then
       LATEST_ISO="$(date -u -d "@$LATEST" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -r "$LATEST" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || echo "$LATEST")"
       echo "trail OK: $TRAIL delivered at $LATEST_ISO — teardown may proceed (A6)"
