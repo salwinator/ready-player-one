@@ -51,7 +51,7 @@ TF=~/bin/terraform
 tfenv() {
   env -u AWS_ENDPOINT_URL -u AWS_DEFAULT_REGION \
     AWS_PROFILE=salwinator AWS_REGION="$REGION" \
-    AWS_ACCESS_KEY_ID="$AK" AWS_SECRET_ACCESS_KEY="$SK"
+    AWS_ACCESS_KEY_ID="$AK" AWS_SECRET_ACCESS_KEY="$SK" "$@"
 }
 # aws/boto env for ops-side scripts (snapshot, score, cleanup, verify).
 export AWS_PROFILE=salwinator AWS_REGION="$REGION" AWS_DEFAULT_REGION="$REGION"
