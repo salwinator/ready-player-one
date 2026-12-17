@@ -55,6 +55,12 @@ tfenv() {
 }
 # aws/boto env for ops-side scripts (snapshot, score, cleanup, verify).
 export AWS_PROFILE=salwinator AWS_REGION="$REGION" AWS_DEFAULT_REGION="$REGION"
+# Hand the static keys to EVERY step, not just terraform. The salwinator
+# profile resolves through aws-login SSO, which boto3 cannot load without the
+# CRT extra — so the ops-side scripts (score/snapshot/verify/cleanup) died with
+# MissingDependencyException. Static keys take precedence over the profile's
+# credential source, so real AWS is used and the SSO provider is never touched.
+export AWS_ACCESS_KEY_ID="$AK" AWS_SECRET_ACCESS_KEY="$SK"
 unset AWS_ENDPOINT_URL || true
 
 SUMMARY="results/calibration/${TAG}-runs.jsonl"
@@ -129,6 +135,10 @@ for i in $(seq 1 "$N_RUNS"); do
   EP= RUN_ID="$RID" bash scripts/clean-run-artifacts.sh >>"$CAL_LOG" 2>&1 || die "artifact dry-run failed for $RID"
   EP= RUN_ID="$RID" OPS_TOOL_URL=http://localhost:8080 bash scripts/slot-cleanup.sh >>"$CAL_LOG" 2>&1 || die "slot-cleanup failed for $RID"
   tf_apply "$RID" destroy || die "terraform destroy failed for $RID"
+  # Agent/solver side-effects terraform does not own (assessment-id-keyed
+  # buckets/policies, Lambda log groups) must go before the verify gate, or the
+  # gate fails on resources nobody torn-down is responsible for.
+  bash scripts/sweep-side-effects.sh "$RID" >>"$CAL_LOG" 2>&1 || die "sweep failed for $RID"
   EP= RUN_ID="$RID" bash scripts/clean-run-artifacts.sh --force >>"$CAL_LOG" 2>&1 || die "artifact cleanup failed for $RID"
   EP= scripts/verify-teardown.sh --verify --run-id "$RID" >>"$CAL_LOG" 2>&1 || die "verify gate FAILED for $RID — slot dirty, ABORT batch"
   (cd terraform && tfenv "$TF" workspace select default >/dev/null && tfenv "$TF" workspace delete "$RID" >/dev/null) || true
