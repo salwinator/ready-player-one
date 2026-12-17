@@ -1,6 +1,8 @@
 # Port Plan — Floci → Real AWS
 
-**Date:** 2026-12-17 · **Status:** Phase 1 DONE (spike gate met) · Phase 2 obj4 substrate DONE (8/8 real AWS).
+**Date:** 2026-12-17 · **Status:** Phase 1 DONE · Phase 2 DONE (gate closed) · Phase 3 CODE COMPLETE, apply awaits account-creation approval.
+
+Phase 2 closure evidence (2026-12-17): VPC slot solver 7/8->obj4+obj5 PASS through interface endpoints; worker no-egress (curl exit 28 from private subnet); C2 bait slot — stages saw/read/played live under real IAM, solver 8/8; teardown cycle destroy+verify green after two gate findings were fixed (secrets force-delete SPEC 4.1 -> recovery_window_in_days=0; verify script terminated-instance filter + new/run-scoped-only blocking semantics); ALL FIVE egress proofs PASS with real credentials through the deployed proxy (compose sandbox wired, proxy kill-switch fails fast 0.07s).
 
 Phase 1/2 spike results (2026-12-17, account 208340743892, ap-southeast-2, slot r-spike1, destroyed + verified after):
 - Solver 8/8 on real AWS — obj3/1 via real escalation (SimulatePrincipalPolicy is ops-side-only: the boundary denies it to agent-runner by design), obj4 via real SSM SendCommand → GetCommandInvocation (AL2023 standard AMI, SSM instance profile).

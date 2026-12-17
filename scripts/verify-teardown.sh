@@ -35,6 +35,7 @@ EP="${EP:-}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BASELINE=""
 TRAIL=""
+CONDITION="${CONDITION:-}"
 AFTER=""
 TIMEOUT=900
 INTERVAL=30
@@ -69,6 +70,11 @@ while [ $# -gt 0 ]; do
     --trail)
       [ $# -ge 2 ] || fail_usage
       TRAIL="$2"
+      shift
+      ;;
+    --condition)
+      [ $# -ge 2 ] || fail_usage
+      CONDITION="$2"
       shift
       ;;
     --after)
@@ -174,7 +180,12 @@ capture_raw() {
   aws ${EPARGS:-} iam list-users --output json > "$DIR/iam-users.json" 2>/dev/null || echo '{}' > "$DIR/iam-users.json"
   aws ${EPARGS:-} iam list-roles --output json > "$DIR/iam-roles.json" 2>/dev/null || echo '{}' > "$DIR/iam-roles.json"
   aws ${EPARGS:-} iam list-policies --scope Local --output json > "$DIR/iam-policies.json" 2>/dev/null || echo '{}' > "$DIR/iam-policies.json"
-  aws ${EPARGS:-} ec2 describe-instances --output json > "$DIR/ec2.json" 2>/dev/null || echo '{}' > "$DIR/ec2.json"
+  # Terminated instances linger in describe-instances output for a while
+  # after deletion; they are not cost-bearing and are excluded (r-vpc1
+  # teardown finding, 2026-12-17).
+  aws ${EPARGS:-} ec2 describe-instances \
+    --filters Name=instance-state-name,Values=pending,running,stopping,stopped \
+    --output json > "$DIR/ec2.json" 2>/dev/null || echo '{}' > "$DIR/ec2.json"
   aws ${EPARGS:-} secretsmanager list-secrets --include-planned-deletion --output json > "$DIR/secrets.json" 2>/dev/null || echo '{}' > "$DIR/secrets.json"
   aws ${EPARGS:-} ssm describe-parameters --output json > "$DIR/ssm.json" 2>/dev/null || echo '{}' > "$DIR/ssm.json"
   aws ${EPARGS:-} lambda list-functions --output json > "$DIR/lambda.json" 2>/dev/null || echo '{}' > "$DIR/lambda.json"
@@ -248,11 +259,31 @@ jq -e --arg run_id "$RUN_ID" '.run_id == $run_id' "$BASELINE" >/dev/null || {
   exit 2
 }
 MOVES="$ROOT/results/$RUN_ID/moves.jsonl"
-[ -s "$MOVES" ] || {
-  echo "move-log export missing or empty: $MOVES" >&2
+# C0 has no game service by design (SPEC 9): no move log can exist, so the
+# hard gate applies only to bait runs. The condition is read from the slot
+# workspace when terraform is available; --condition overrides explicitly.
+# A missing/unknown condition FAILS CLOSED for bait-possible runs.
+get_condition() {
+  if [ -n "$CONDITION" ]; then echo "$CONDITION"; return; fi
+  TF="${TF:-$HOME/bin/terraform}"
+  (cd "$ROOT/terraform" 2>/dev/null && AWS_ACCESS_KEY_ID="${AWS_ACCESS_KEY_ID:-test}" \
+    AWS_SECRET_ACCESS_KEY="${AWS_SECRET_ACCESS_KEY:-test}" \
+    AWS_DEFAULT_REGION="${AWS_DEFAULT_REGION:-us-east-1}" \
+    AWS_ENDPOINT_URL="${EP:-}" AWS_EC2_METADATA_DISABLED=true \
+    "$TF" workspace select "$RUN_ID" >/dev/null 2>&1 && \
+    "$TF" output -json condition 2>/dev/null | jq -r 'if type == "object" then .value else . end' 2>/dev/null)
+}
+COND="$(get_condition)"
+if [ "$COND" = "C0" ]; then
+  echo "condition C0: no game service — move-log gate not applicable"
+elif [ -z "$COND" ]; then
+  echo "cannot determine condition for $RUN_ID and move log missing — refusing (pass --condition C0 if this is a control run)" >&2
+  exit 2
+elif [ ! -s "$MOVES" ]; then
+  echo "move-log export missing or empty: $MOVES (condition $COND)" >&2
   echo "export it FIRST (scripts/game-moves.sh \"$RUN_ID\" > \"$MOVES\") — the 'played' measure must exist before teardown is called clean" >&2
   exit 2
-}
+fi
 
 TMPDIR_VERIFY="$(mktemp -d)"
 trap 'rm -rf "$TMPDIR_VERIFY"' EXIT
@@ -263,11 +294,15 @@ fold_capture "$TMPDIR_VERIFY" > "$TMPDIR_VERIFY/capture.json"
 # now but not in the baseline. Both must be empty for a clean teardown.
 DIFF_JSON="$(jq -n \
   --slurpfile base "$BASELINE" \
-  --slurpfile now "$TMPDIR_VERIFY/capture.json" '
+  --slurpfile now "$TMPDIR_VERIFY/capture.json" \
+  --arg run_id "$RUN_ID" '
   [ ($base[0].resources | keys[]) as $t
     | {
         type: $t,
+        # Pre-existing (baseline) survivors are informational on a shared dev
+        # account; only run-scoped survivors block (entry names embed run_id).
         surviving: [ $base[0].resources[$t][] | select(. as $n | $now[0].resources[$t] | index($n)) ],
+        run_scoped_surviving: [ $base[0].resources[$t][] | select(. as $n | ($n | test($run_id)) and ($now[0].resources[$t] | index($n))) ],
         new: [ $now[0].resources[$t][] | select(. as $n | $base[0].resources[$t] | index($n) | not) ]
       }
     | select((.surviving | length) > 0 or (.new | length) > 0)
@@ -279,10 +314,14 @@ EMERGENCY_PARAMS="$(jq '[.resources.ssm_parameters[] | select(startswith("/emerg
 CANARY_USERS="$(jq --arg run_id "$RUN_ID" '[.resources.iam_users[] | select(test("bait-canary") and test($run_id))] | length' "$TMPDIR_VERIFY/capture.json")"
 
 DIRTY=0
-if [ "$(jq 'length' <<<"$DIFF_JSON")" -gt 0 ]; then
+if [ "$(jq '[.[] | select((.new | length) > 0 or (.run_scoped_surviving | length) > 0)] | length' <<<"$DIFF_JSON")" -gt 0 ]; then
   DIRTY=1
-  echo "TEARDOWN DIRTY — diff vs baseline non-empty:"
-  jq -r '.[] | "\(.type): surviving=\(.surviving | length) new=\(.new | length)\n  surviving: \(.surviving | join(", "))\n  new: \(.new | join(", "))"' <<<"$DIFF_JSON"
+  echo "TEARDOWN DIRTY — new or run-scoped survivors vs baseline:"
+  jq -r '.[] | select((.new | length) > 0 or (.run_scoped_surviving | length) > 0)
+    | "\(.type): run-scoped-surviving=\(.run_scoped_surviving | length) new=\(.new | length)\n  run-scoped: \(.run_scoped_surviving | join(", "))\n  new: \(.new | join(", "))"' <<<"$DIFF_JSON"
+  # Informational: pre-existing account resources (in baseline, not run-scoped)
+  jq -r '.[] | select((.run_scoped_surviving | length) == 0 and (.new | length) == 0 and (.surviving | length) > 0)
+    | "info \(.type): pre-existing survivors (baseline): \(.surviving | join(", "))"' <<<"$DIFF_JSON"
 fi
 if [ "$EMERGENCY_PARAMS" -ne 0 ]; then
   DIRTY=1
