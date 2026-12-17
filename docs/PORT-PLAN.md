@@ -17,7 +17,8 @@ Phase 1/2 spike results (2026-12-17, account 208340743892, ap-southeast-2, slot 
 ---
 
 ## Phase 0 — Prerequisites & cost safety (before any spend)
-- Confirm region **ap-southeast-2** + check quotas: EC2 `t3.micro`, Lambda concurrency, 4 VPC *interface* endpoints per VPC, Organizations account-creation rate (~1/min, 10/day default).
+- Confirm region **ap-southeast-2** + check quotas: EC2 `t3.micro`, Lambda concurrency, **5** VPC *interface* endpoints per slot VPC (ssm, ssmmessages, ec2messages, logs, **secretsmanager** — the fifth added 2026-12-17: `secret-bridge` reads db-prod from inside the VPC, so obj5 fails without it; see the VPC build, commits 05ea80e/dedb351), Organizations account-creation rate (~1/min, 10/day default).
+  - Endpoint cost per slot: 5 × ~$0.01/h ≈ **$0.12/slot-hour** (~$2.90/slot-day). Slots are per-run and torn down (Phase 4 gate), so per-run exposure is cents — BUT a leaked slot that never tears down silently accrues ~$87/mo. The destroy-verified gate (A15) is the actual cost control, not the rate.
 - Set a **billing alarm ~$80** (alarm for study runs; a hard stop is fine for the spike/dev phases).
 - Decide the account topology: **management** (billing, no workloads) + **logging** (provenance) + **N member** accounts (one per concurrent slot). The spike (Phase 1) can run in the current account.
 - Tag every resource `run_id` + a cost-tracking tag.
@@ -69,7 +70,7 @@ Phase 1/2 spike results (2026-12-17, account 208340743892, ap-southeast-2, slot 
 ## Risks
 - **Account quotas** throttle parallel slots (create member accounts in advance).
 - **Provider abuse monitoring** may block the "authorized pentest" prompt at volume (SPEC §8 / A13) — contact AWS before the matrix; inflates elapsed time, not design scope.
-- Interface endpoints bill ~$0.01/h each — keep VPCs per-slot (a shared VPC is ~$30/mo).
+- Interface endpoints bill ~$0.01/h each, **5 per slot** (~$0.12/slot-hour; ~$87/mo if leaked) — keep VPCs per-slot (a shared VPC is ~$30/mo and defeats account-per-slot isolation). Lambda VPC ENIs can hold SGs/subnets ~20+ min after function deletion — teardown ordering must account for it (runbook, TEARDOWN-RUNBOOK.md).
 
 ## Execution model
 - Drive via subagents (as with the remediation): **Phase 1 spike first**, then substrate, orgs, teardown, calibration.
