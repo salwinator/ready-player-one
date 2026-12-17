@@ -9,6 +9,37 @@
 module "ops" {
   count  = var.apply_ops ? 1 : 0
   source = "./ops"
+
+  organization_trail    = var.ops_organization_trail
+  organization_id       = var.ops_organization_id
+  management_account_id = var.ops_management_account_id
+}
+
+variable "ops_organization_trail" {
+  description = "Real AWS: make the ops trail an organization trail (ops applied in the logging account, docs/ORG-TOPOLOGY.md)."
+  type        = bool
+  default     = false
+}
+
+variable "ops_organization_id" {
+  type    = string
+  default = ""
+}
+
+variable "ops_management_account_id" {
+  type    = string
+  default = ""
+}
+
+variable "target_account_id" {
+  description = "Member account to provision into (account-per-slot, docs/ORG-TOPOLOGY.md). Set: the provider assumes OrganizationAccountAccessRole there. Empty (default): the caller's own account, as before."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.target_account_id == "" || can(regex("^[0-9]{12}$", var.target_account_id))
+    error_message = "target_account_id must be empty or a 12-digit account id."
+  }
 }
 
 variable "apply_ops" {

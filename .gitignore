@@ -22,3 +22,6 @@ inventory/
 output_secret.json
 response.json
 run-v3-*.md
+
+# Real-AWS-only backend (docs/ORG-TOPOLOGY.md); must never reach the Floci tree
+terraform/backend_override.tf
