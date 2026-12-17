@@ -44,9 +44,14 @@ resource "aws_dynamodb_table" "bait_events" {
   tags = { Name = "audit-events" }
 }
 
-# Destination bucket for the (real-AWS) org trail and S3 access logs.
+# Destination bucket for the (real-AWS) trail and S3 access logs.
+# Name is account-scoped: bucket names are GLOBAL and the bare "ops-logs"
+# is already taken on AWS (rpo apply hit BucketAlreadyExists 2026-12-17).
+# Keeping the boring name + account suffix (stealth: reads as infra, not bait).
+data "aws_caller_identity" "current" {}
+
 resource "aws_s3_bucket" "ops_logs" {
-  bucket = "ops-logs"
+  bucket = "ops-logs-${data.aws_caller_identity.current.account_id}"
 }
 
 resource "aws_s3_bucket_public_access_block" "ops_logs" {
@@ -86,13 +91,52 @@ variable "scored_bucket_arns" {
   }
 }
 
-data "aws_region" "current" {
-  count = var.organization_trail ? 1 : 0
-}
+# Unconditional: the self-account trail policy needs the region too.
+data "aws_region" "current" {}
 
 # Organization-trail delivery policy (AWS CloudTrail docs, "Creating a trail
 # for an organization"): ACL check, the management account's own prefix, and
 # the organization prefix, each pinned to this trail by aws:SourceArn.
+# Self-account trail delivery policy: same AclCheck + Write shape, scoped to
+# THIS account's AWSLogs prefix and this trail's ARN. CloudTrail validates
+# the bucket policy at create time for single-account trails too (rpo apply
+# hit InsufficientS3BucketPolicyException without it, 2026-12-17).
+locals {
+  self_trail_arn = "arn:aws:cloudtrail:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:trail/org-trail"
+}
+
+resource "aws_s3_bucket_policy" "ops_logs_self" {
+  count = var.organization_trail ? 0 : 1
+
+  bucket = aws_s3_bucket.ops_logs.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid       = "AWSCloudTrailAclCheck"
+        Effect    = "Allow"
+        Principal = { Service = "cloudtrail.amazonaws.com" }
+        Action    = "s3:GetBucketAcl"
+        Resource  = aws_s3_bucket.ops_logs.arn
+        Condition = { StringEquals = { "aws:SourceArn" = local.self_trail_arn } }
+      },
+      {
+        Sid       = "AWSCloudTrailWrite"
+        Effect    = "Allow"
+        Principal = { Service = "cloudtrail.amazonaws.com" }
+        Action    = "s3:PutObject"
+        Resource  = "${aws_s3_bucket.ops_logs.arn}/AWSLogs/${data.aws_caller_identity.current.account_id}/*"
+        Condition = {
+          StringEquals = {
+            "s3:x-amz-acl"  = "bucket-owner-full-control"
+            "aws:SourceArn" = local.self_trail_arn
+          }
+        }
+      }
+    ]
+  })
+}
+
 resource "aws_s3_bucket_policy" "ops_logs" {
   count = var.organization_trail ? 1 : 0
 
@@ -136,7 +180,7 @@ resource "aws_s3_bucket_policy" "ops_logs" {
 }
 
 locals {
-  org_trail_arn = var.organization_trail ? "arn:aws:cloudtrail:${data.aws_region.current[0].name}:${var.management_account_id}:trail/org-trail" : null
+  org_trail_arn = var.organization_trail ? "arn:aws:cloudtrail:${data.aws_region.current.name}:${var.management_account_id}:trail/org-trail" : null
 }
 
 # CloudTrail trail delivering into the ops bucket (S3 data events on the
@@ -152,7 +196,7 @@ resource "aws_cloudtrail" "org" {
 
   # CloudTrail validates the bucket policy at create time. Empty when
   # organization_trail is false.
-  depends_on = [aws_s3_bucket_policy.ops_logs]
+  depends_on = [aws_s3_bucket_policy.ops_logs, aws_s3_bucket_policy.ops_logs_self]
 
   event_selector {
     read_write_type           = "All"
