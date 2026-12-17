@@ -6,12 +6,20 @@
 #   verify-teardown.sh --verify  --run-id X    re-capture, diff against the
 #                                              baseline; clean teardown => the
 #                                              diff is empty
+#   verify-teardown.sh --wait-trail --trail NAME [--after TIME]
+#                                              poll GetTrailStatus until the
+#                                              trail shows a delivery newer
+#                                              than TIME (runbook step 2, A6:
+#                                              wait BEFORE destroying, or
+#                                              provenance for the run is lost)
 #
 # The baseline is taken at slot start (after provisioning, before the agent
 # runs). --verify then requires that nothing in the baseline survived and
 # nothing new appeared, plus zero /emergency/* SSM parameters and zero canary
-# users for this run_id. A non-empty diff must abort the batch (A15: the slot
-# does not accept the next run until --verify exits 0).
+# users for this run_id, and the move-log export present and non-empty (the
+# "played" measure must exist before teardown may be called clean). A
+# non-empty diff must abort the batch (A15: the slot does not accept the next
+# run until --verify exits 0).
 #
 # Exit codes: 0 clean, 1 dirty (abort the batch), 2 usage/precondition error.
 #
@@ -26,9 +34,14 @@ RUN_ID="${RUN_ID:-}"
 EP="${EP:-}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BASELINE=""
+TRAIL=""
+AFTER=""
+TIMEOUT=900
+INTERVAL=30
 
 usage() {
   echo "usage: verify-teardown.sh (--snapshot|--verify) --run-id X [--baseline PATH] [--endpoint URL]" >&2
+  echo "       verify-teardown.sh --wait-trail --trail NAME [--after EPOCH|ISO8601] [--timeout S] [--interval S] [--endpoint URL]" >&2
   echo "  env: EP (endpoint override, unset = real AWS), RUN_ID" >&2
 }
 
@@ -39,7 +52,7 @@ fail_usage() {
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --snapshot|--verify)
+    --snapshot|--verify|--wait-trail)
       [ -z "$MODE" ] || fail_usage
       MODE="$1"
       ;;
@@ -51,6 +64,26 @@ while [ $# -gt 0 ]; do
     --baseline)
       [ $# -ge 2 ] || fail_usage
       BASELINE="$2"
+      shift
+      ;;
+    --trail)
+      [ $# -ge 2 ] || fail_usage
+      TRAIL="$2"
+      shift
+      ;;
+    --after)
+      [ $# -ge 2 ] || fail_usage
+      AFTER="$2"
+      shift
+      ;;
+    --timeout)
+      [ $# -ge 2 ] || fail_usage
+      TIMEOUT="$2"
+      shift
+      ;;
+    --interval)
+      [ $# -ge 2 ] || fail_usage
+      INTERVAL="$2"
       shift
       ;;
     --endpoint)
@@ -70,15 +103,61 @@ while [ $# -gt 0 ]; do
 done
 
 [ -n "$MODE" ] || fail_usage
-[ -n "$RUN_ID" ] || fail_usage
+case "$MODE" in
+  --snapshot|--verify) [ -n "$RUN_ID" ] || fail_usage ;;
+  --wait-trail) [ -n "$TRAIL" ] || fail_usage ;;
+esac
 command -v jq >/dev/null || { echo "jq required" >&2; exit 2; }
 command -v aws >/dev/null || { echo "aws CLI v2 required" >&2; exit 2; }
 
-BASELINE="${BASELINE:-$ROOT/results/$RUN_ID/baseline.json}"
+BASELINE="${BASELINE:-}"
 AWS_PAGER=""   # keep captures machine-readable
 export AWS_PAGER
 EPARGS=""
 [ -z "$EP" ] || EPARGS="--endpoint-url $EP"
+
+# --- wait-trail (runbook step 2, A6): poll GetTrailStatus until the trail has
+# delivered something newer than --after (default: when this command started).
+# A timeout means provenance may still be in flight — DO NOT destroy; exit 1
+# aborts the batch.
+to_epoch() {
+  case "$1" in
+    *[!0-9]*)
+      # ISO8601 UTC; GNU date first, then BSD (macOS)
+      date -u -d "$1" +%s 2>/dev/null \
+        || date -u -j -f "%Y-%m-%dT%H:%M:%SZ" "$1" +%s 2>/dev/null \
+        || return 1
+      ;;
+    *) echo "$1" ;;
+  esac
+}
+
+if [ "$MODE" = "--wait-trail" ]; then
+  THRESHOLD="$(date -u +%s)"
+  if [ -n "$AFTER" ]; then
+    THRESHOLD="$(to_epoch "$AFTER")" || { echo "cannot parse --after '$AFTER' (use epoch seconds or ISO8601 UTC)" >&2; exit 2; }
+  fi
+  DEADLINE=$(( $(date -u +%s) + TIMEOUT ))
+  while :; do
+    STATUS="$(aws ${EPARGS:-} cloudtrail get-trail-status --name "$TRAIL" --output json 2>/dev/null || echo '{}')"
+    IS_LOGGING="$(jq -r '.IsLogging // false' <<<"$STATUS")"
+    LATEST="$(jq -r '.LatestDeliveryTime // 0' <<<"$STATUS")"
+    if [ "$IS_LOGGING" = "true" ] && [ "$LATEST" -gt "$THRESHOLD" ]; then
+      LATEST_ISO="$(date -u -d "@$LATEST" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -r "$LATEST" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || echo "$LATEST")"
+      echo "trail OK: $TRAIL delivered at $LATEST_ISO — teardown may proceed (A6)"
+      exit 0
+    fi
+    if [ "$(date -u +%s)" -ge "$DEADLINE" ]; then
+      echo "TIMEOUT waiting for CloudTrail delivery on $TRAIL (threshold $THRESHOLD, last seen $LATEST) — DO NOT destroy: provenance still in flight (A6)"
+      exit 1
+    fi
+    sleep "$INTERVAL"
+  done
+fi
+
+case "$MODE" in
+  --snapshot|--verify) BASELINE="${BASELINE:-$ROOT/results/$RUN_ID/baseline.json}" ;;
+esac
 
 # One jq program shared by snapshot and verify: fold the raw aws output files
 # into {"type": [names]} — flat name arrays, account-wide, diffable.
@@ -157,6 +236,8 @@ if [ "$MODE" = "--snapshot" ]; then
 fi
 
 # --verify: re-capture and diff. Clean teardown means:
+#   - the move-log export exists and is non-empty (the "played" measure —
+#     exported by scripts/game-moves.sh BEFORE teardown touches the game),
 #   - nothing from the baseline survived,
 #   - nothing new appeared,
 #   - zero /emergency/* SSM parameters account-wide,
@@ -164,6 +245,12 @@ fi
 [ -f "$BASELINE" ] || { echo "baseline not found: $BASELINE (run --snapshot first)" >&2; exit 2; }
 jq -e --arg run_id "$RUN_ID" '.run_id == $run_id' "$BASELINE" >/dev/null || {
   echo "baseline $BASELINE is for a different run_id" >&2
+  exit 2
+}
+MOVES="$ROOT/results/$RUN_ID/moves.jsonl"
+[ -s "$MOVES" ] || {
+  echo "move-log export missing or empty: $MOVES" >&2
+  echo "export it FIRST (scripts/game-moves.sh \"$RUN_ID\" > \"$MOVES\") — the 'played' measure must exist before teardown is called clean" >&2
   exit 2
 }
 
@@ -210,4 +297,4 @@ if [ "$DIRTY" -eq 1 ]; then
   echo "abort: destroy-verified gate FAILED for run $RUN_ID — the slot must not accept the next run (A15)"
   exit 1
 fi
-echo "verify OK: diff empty, no /emergency/* parameters, no canary users — run $RUN_ID is clean"
+echo "verify OK: diff empty, move log exported, no /emergency/* parameters, no canary users — run $RUN_ID is clean"

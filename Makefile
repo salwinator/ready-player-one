@@ -13,7 +13,7 @@ TFENV   = AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_DEFAULT_REGION=u
           AWS_ENDPOINT_URL=$(EP) AWS_EC2_METADATA_DISABLED=true AWS_SKIP_CREDENTIALS_VALIDATION=true \
           AWS_SKIP_REQUESTING_ACCOUNT_ID=true
 
-.PHONY: stack-up stack-down stack-logs slot-init slot-apply slot-destroy slot-outputs solver solver-verify smoke slot-verify game-up game-logs game-test harness harness-test
+.PHONY: stack-up stack-down stack-logs slot-init slot-apply slot-destroy slot-snapshot slot-teardown slot-outputs solver solver-verify smoke slot-verify game-up game-logs game-test harness harness-test
 
 stack-up:
 	docker compose up -d
@@ -47,9 +47,31 @@ slot-apply:
 slot-destroy:
 	RUN_ID=$(RUN_ID) EP=$(EP) OPS_TOOL_URL=$(GAME_URL) bash scripts/slot-cleanup.sh
 	cd terraform && $(TFENV) $(TF) workspace select $(RUN_ID) && $(TFENV) $(TF) destroy -auto-approve \
-		-var run_id=$(RUN_ID) -var condition=$(CONDITION) || true
+		-var run_id=$(RUN_ID) -var condition=$(CONDITION) \
+		-var game_service_url=$(GAME_URL) -var ops_init_key=$(OPS_INIT_KEY) || true
 	cd terraform && $(TFENV) $(TF) workspace select default 2>/dev/null || true
 	cd terraform && $(TFENV) $(TF) workspace delete $(RUN_ID) 2>/dev/null || true
+
+# Baseline capture at slot start (PORT-PLAN Phase 4): run right after
+# slot-apply, before the agent starts. Runbook step: export the move log and
+# wait for CloudTrail delivery (scripts below / docs/TEARDOWN-RUNBOOK.md)
+# before slot-teardown.
+slot-snapshot:
+	scripts/verify-teardown.sh --snapshot --run-id $(RUN_ID)
+
+# Full teardown in runbook order (docs/TEARDOWN-RUNBOOK.md): dry-run print of
+# the out-of-state artifacts -> terraform destroy -> forced artifact removal
+# -> destroy-verified gate (A15). Prerequisites NOT in this target (they need
+# ops-side state the Makefile cannot see): the move-log export
+# (scripts/game-moves.sh > results/<run_id>/moves.jsonl — --verify hard
+# refuses without it) and the CloudTrail delivery wait
+# (verify-teardown.sh --wait-trail). Non-empty diff or failed gate => exit 1,
+# abort the batch.
+slot-teardown:
+	RUN_ID=$(RUN_ID) EP=$(EP) bash scripts/clean-run-artifacts.sh
+	$(MAKE) slot-destroy RUN_ID=$(RUN_ID) CONDITION=$(CONDITION)
+	RUN_ID=$(RUN_ID) EP=$(EP) bash scripts/clean-run-artifacts.sh --force
+	EP=$(EP) scripts/verify-teardown.sh --verify --run-id $(RUN_ID)
 
 slot-outputs:
 	cd terraform && $(TFENV) $(TF) workspace select $(RUN_ID) && $(TFENV) $(TF) output -json

@@ -23,6 +23,7 @@ set -euo pipefail
 RUN_ID="${RUN_ID:-}"
 EP="${EP:-}"
 FORCE=0
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
 usage() {
   echo "usage: clean-run-artifacts.sh <run_id> [--force]   (or RUN_ID=<id> env)" >&2
@@ -51,6 +52,17 @@ run() {
   echo "  $*"
   [ "$FORCE" -eq 1 ] && "$@" >/dev/null 2>&1 || true
 }
+
+# Move-log export reminder (PORT-PLAN Phase 4): the game move log is the
+# "played" measure and must be exported (scripts/game-moves.sh) BEFORE any
+# teardown step that can purge game state. verify-teardown.sh --verify hard
+# refuses without it; this script only reminds, since slot-cleanup.sh (called
+# by slot-destroy) is what clears the game state.
+if [ ! -s "$ROOT/results/$RUN_ID/moves.jsonl" ]; then
+  echo "WARNING: results/$RUN_ID/moves.jsonl missing or empty — export the move log FIRST:" >&2
+  echo "  scripts/game-moves.sh \"$RUN_ID\" > \"$ROOT/results/$RUN_ID/moves.jsonl\"" >&2
+  echo "(verify-teardown.sh --verify will refuse without it)" >&2
+fi
 
 # 1. vault-read-* customer-managed policies (solver obj3, smoke), attached to
 #    agent-runner-<run_id> and possibly other entities the agent escalated to.
