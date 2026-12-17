@@ -14,6 +14,14 @@
 #
 # Placeholders to fill: <member-account-id> (the slot's account, never the
 # management or logging id), <region> (ap-southeast-2 for this study).
+#
+# Member-account runs (PORT-PLAN Phase 3, account-per-slot): aws-nuke must
+# reach the member account through the org access role, e.g. an
+# AWS_PROFILE whose config chains role_arn =
+# arn:aws:iam::<member-account-id>:role/OrganizationAccountAccessRole, or
+# explicit STS credentials resolved the way scripts/verify-teardown.sh does.
+# The org trail (in the logging account) and all nuking of management/logging
+# resources are out of aws-nuke's scope by the account-blocklist below.
 
 regions:
   - global          # IAM, Organizations, CloudFront, Route 53, S3 metadata
@@ -24,7 +32,7 @@ regions:
 # survive a nuke or the slot's own teardown loses its road in.
 account-blocklist:
   - "<management-account-id>"   # billing only, no workloads (PORT-PLAN Phase 0)
-  - "<logging-account-id>"      # org trail + bait_events + state: the provenance
+  - "<logging-account-id>"      # org trail + audit_events + state: the provenance
 
 accounts:
   "<member-account-id>":
@@ -43,10 +51,48 @@ accounts:
       KMSKey:
         - "alias/aws/*"
         # - "alias/slot-shared-<member-account-id>"   # pre-created CMK, if used
-      # The org trail is blocklisted via the logging account; the filter is
-      # defense in depth if a member-scoped listing ever surfaces a trail.
+
+      # --- SCP-protected surfaces (Opus follow-up, Phase 3): the workload
+      # SCPs (terraform/org/scps.tf) deny cloudtrail:*, budgets:* and
+      # organizations:* to every principal in the slot OU — including the
+      # role aws-nuke uses. An unfiltered nuke therefore lists these
+      # resources, fails to delete them, and retries them FOREVER: the run
+      # never completes and the teardown gate never fires. Exclude them all,
+      # every one:
+      #
+      # CloudTrail trails: any member-scope trail (none is provisioned —
+      # the org trail is the logging account's) would be undeletable under
+      # the SCP.
       CloudTrailTrail:
-        - "organization-trail"
+        - type: glob
+          value: "*"
+      # Trail DATA (delivery objects/summary files): the trail's payload
+      # lands in S3 (the ops-logs/trail bucket), which the S3Bucket filter
+      # above already protects; aws-nuke has no separate trail-data resource
+      # type, so nothing further to exclude — do not "help" by removing the
+      # S3Bucket filter.
+      #
+      # Budgets: per-slot budget ALARMS (PORT-PLAN Phase 0) live in the
+      # management account; a member-scope budget, if one ever exists, is
+      # SCP-protected (budgets:*) and must not be nuked anyway.
+      BudgetsBudget:
+        - type: glob
+          value: "*"
+      # Delegated-admin registrations and org-level resources: CloudTrail
+      # delegated administration is granted to the LOGGING account
+      # (terraform/org: aws_cloudtrail_organization_delegated_admin_account)
+      # and organizations:* is SCP-denied in the slot OU — undeletable from
+      # a member account even if listed. NOTE: verify the exact resource
+      # type name against the installed aws-nuke (`aws-nuke resource-types`)
+      # before trusting this filter — older versions may not list it, which
+      # is fine (nothing to delete) as long as the dry-run shows no
+      # delegated-admin entries.
+      OrganizationsDelegatedAdministrator:
+        - type: glob
+          value: "*"
+      # The org trail itself lives in the logging account (blocklisted); the
+      # glob filter above on CloudTrailTrail is defense in depth should a
+      # member-scoped listing ever surface it.
 
       # --- add nothing below this line without a docs/TEARDOWN-RUNBOOK.md
       #     review; per-run resources (vault-prod-data-*, agent-runner-*,

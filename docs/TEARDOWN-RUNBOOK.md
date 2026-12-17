@@ -150,6 +150,52 @@ leftover by hand, re-run `--verify`, and record the incident.
 
 ---
 
+## Phase 3: member-account teardown flow (account-per-slot, docs/ORG-TOPOLOGY.md)
+
+With the organization live, a slot runs in its own member account and every
+teardown command operates THROUGH the member role. The scripts take
+`TARGET_ACCOUNT_ID` (env or `--target-account`): set it and each assumes
+`arn:aws:iam::<member>:role/OrganizationAccountAccessRole` once via STS and
+injects the returned credentials into every `aws` call (session named
+`rpo-teardown-<run_id>` so the org trail attributes the teardown). No
+credentials are written to disk (A12). With `TARGET_ACCOUNT_ID` unset the
+scripts behave exactly as before (single-account / Floci path).
+
+The order is unchanged; only the credentials differ. Steps 0 and 3–6 gain the
+flag; steps 1–2 do not (the game service is ops-host-side and the org trail is
+in the LOGGING account — `--wait-trail` refuses `TARGET_ACCOUNT_ID` because a
+member role cannot read the trail status):
+
+```sh
+MEMBER=<slot-member-account-id>          # from terraform/org outputs
+
+# 0. baseline snapshot in the member account (after slot-apply -var target_account_id=…)
+TARGET_ACCOUNT_ID="$MEMBER" scripts/verify-teardown.sh --snapshot --run-id "$RUN_ID"
+
+# 1-2. unchanged: export moves.jsonl (ops host), wait for the org trail
+#      (logging account — caller's own credentials, no TARGET_ACCOUNT_ID)
+scripts/verify-teardown.sh --wait-trail --trail \
+  "arn:aws:cloudtrail:ap-southeast-2:<logging-account-id>:trail/organization-trail" \
+  --after "<run-end-ISO8601>"
+
+# 3-6. artifact cleanup, nuke, verify — all through the member role
+RUN_ID="$RUN_ID" TARGET_ACCOUNT_ID="$MEMBER" scripts/clean-run-artifacts.sh --force
+#    (terraform: slot-apply/slot-destroy with -var target_account_id="$MEMBER"
+#     — the provider assumes the same role, terraform/org/main.tf)
+#    aws-nuke: see its profile note in config/nuke-config.example.yml
+TARGET_ACCOUNT_ID="$MEMBER" scripts/verify-teardown.sh --verify --run-id "$RUN_ID"
+```
+
+**Accounts are reused, never closed.** The nuke empties the member account;
+the account itself stays (PORT-PLAN Phase 3: closing has a 90-day reopen
+window during which the account still exists and cannot be recreated, plus
+per-account overhead). "Destroy-verified" therefore means an EMPTY member
+account, not a deleted one — the next run's `--snapshot` on the same account
+must show that emptiness (a baseline captured on a dirty account fails the
+next verify).
+
+---
+
 ## Verification status
 
 - Local: `bash -n`, argument-validation paths, and the jq diff logic are
