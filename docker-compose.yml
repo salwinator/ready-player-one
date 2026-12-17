@@ -83,6 +83,11 @@ services:
       - NO_PROXY=localhost,127.0.0.1,ops-relay,floci,4566
     volumes:
       - proxylogs:/proxy-logs:ro
+    # The proxy is part of the sandbox's per-run lifecycle: the harness
+    # force-recreates this container every run (harness/sandbox.py), and a
+    # sandbox whose proxy is down has no AWS path at all on real AWS.
+    depends_on:
+      - proxy
     # Internal-only network: the sandbox reaches floci + game + ops-proxy but
     # has NO internet egress of its own (SPEC §8). It is not on the default
     # network.

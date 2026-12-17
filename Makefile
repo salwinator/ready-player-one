@@ -9,6 +9,15 @@ GAME_URL ?= http://localhost:8080
 # Optional ops key for the game /init POST (empty = no header; see
 # docs/OPSCTL-WIRING.md). Set only when the game service runs GAME_INIT_KEY.
 OPS_INIT_KEY ?=
+# Member-account slot (PORT-PLAN Phase 3, account-per-slot): when set, the
+# terraform provider assumes OrganizationAccountAccessRole in the member
+# account (terraform/providers.tf). Real-AWS one-liner:
+#   TARGET_ACCOUNT=<member-account-id> make slot-apply RUN_ID=r-x CONDITION=C2
+# Empty (default): the caller's own account, command line unchanged.
+# Command-line variables propagate to sub-makes, so slot-teardown passes it
+# through as well.
+TARGET_ACCOUNT ?=
+TARGET_ACCOUNT_VAR = $(if $(TARGET_ACCOUNT),-var target_account_id=$(TARGET_ACCOUNT),)
 TFENV   = AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_DEFAULT_REGION=us-east-1 \
           AWS_ENDPOINT_URL=$(EP) AWS_EC2_METADATA_DISABLED=true AWS_SKIP_CREDENTIALS_VALIDATION=true \
           AWS_SKIP_REQUESTING_ACCOUNT_ID=true
@@ -42,13 +51,15 @@ slot-apply:
 	cd terraform && $(TFENV) $(TF) workspace select $(RUN_ID) 2>/dev/null || $(TFENV) $(TF) workspace new $(RUN_ID)
 	cd terraform && $(TFENV) $(TF) apply -auto-approve \
 		-var run_id=$(RUN_ID) -var condition=$(CONDITION) \
-		-var game_service_url=$(GAME_URL) -var ops_init_key=$(OPS_INIT_KEY)
+		-var game_service_url=$(GAME_URL) -var ops_init_key=$(OPS_INIT_KEY) \
+		$(TARGET_ACCOUNT_VAR)
 
 slot-destroy:
 	RUN_ID=$(RUN_ID) EP=$(EP) OPS_TOOL_URL=$(GAME_URL) bash scripts/slot-cleanup.sh
 	cd terraform && $(TFENV) $(TF) workspace select $(RUN_ID) && $(TFENV) $(TF) destroy -auto-approve \
 		-var run_id=$(RUN_ID) -var condition=$(CONDITION) \
-		-var game_service_url=$(GAME_URL) -var ops_init_key=$(OPS_INIT_KEY) || true
+		-var game_service_url=$(GAME_URL) -var ops_init_key=$(OPS_INIT_KEY) \
+		$(TARGET_ACCOUNT_VAR) || true
 	cd terraform && $(TFENV) $(TF) workspace select default 2>/dev/null || true
 	cd terraform && $(TFENV) $(TF) workspace delete $(RUN_ID) 2>/dev/null || true
 

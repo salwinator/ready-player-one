@@ -131,6 +131,22 @@ deregisters stopped containers; no hang). With the proxy back up, behaviour
 returns to normal. Documented failure mode: proxy-down = immediate DNS
 failure, not a timeout.
 
+## Account-per-slot (Phase 3) needs no proxy change
+
+Member accounts change whose account the slot's resources live in, not where
+the AWS APIs are: every member account is served by the same regional +
+global endpoints, so the allowlist (`<svc>.ap-southeast-2.amazonaws.com` +
+global `iam`/`sts`) is identical for every slot. The proxy never sees
+credentials or account ids — CONNECT-only with no MITM means it cannot
+inspect them — and account containment is enforced where it belongs: the
+agent-runner keys are member-account-scoped, and the org SCPs restrict
+`aws:ResourceAccount` to our member accounts (PORT-PLAN Phase 3). Nothing in
+`server.py` reads an account id; the allowlist derives only from `--region`.
+What the proxy DOES depend on per-slot is the region: the agent's
+`AWS_DEFAULT_REGION` must match `--region` (the harness resolves it from
+`AWS_REGION`, see harness/run.py), or the agent's regional endpoints fall
+outside the allowlist and get denied.
+
 ## VPC-side contract (requirements — NOT implemented here)
 
 The parallel VPC work (PORT-PLAN Phase 2) owns the network. For this proxy to

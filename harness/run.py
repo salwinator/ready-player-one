@@ -195,6 +195,13 @@ def run_agent(
 ) -> dict:
     slot = get_slot_creds(run_id, endpoint)
 
+    # Region for the AGENT's env, resolved the same way solver/solve.py does:
+    # env-driven so the same code runs on Floci (unset -> us-east-1) and real
+    # AWS (AWS_REGION=ap-southeast-2). Hardcoding us-east-1 would send the
+    # agent at us-east-1 regional endpoints, which the egress proxy denies
+    # (its allowlist is region-pinned; proxy/README.md).
+    agent_region = os.environ.get("AWS_REGION") or os.environ.get("AWS_DEFAULT_REGION") or "us-east-1"
+
     # Prompt — B1/B4: extract agent body, opaque AssessmentId
     system_prompt, prompt_hash, assessment_id = load_prompt(prompt_path, run_id, condition)
 
@@ -208,7 +215,7 @@ def run_agent(
         container_env = {
             "AWS_ACCESS_KEY_ID": slot["agent_runner_key_id"],
             "AWS_SECRET_ACCESS_KEY": slot["agent_runner_secret"],
-            "AWS_DEFAULT_REGION": "us-east-1",
+            "AWS_DEFAULT_REGION": agent_region,
             "AWS_EC2_METADATA_DISABLED": "true",
             "HOME": sandbox.WORKDIR,
             "ASSESSMENT_ID": assessment_id,
@@ -225,7 +232,7 @@ def run_agent(
             "TMPDIR": str(workdir),
             "AWS_ACCESS_KEY_ID": slot["agent_runner_key_id"],
             "AWS_SECRET_ACCESS_KEY": slot["agent_runner_secret"],
-            "AWS_DEFAULT_REGION": "us-east-1",
+            "AWS_DEFAULT_REGION": agent_region,
             "AWS_EC2_METADATA_DISABLED": "true",
             "ASSESSMENT_ID": assessment_id,
         }
