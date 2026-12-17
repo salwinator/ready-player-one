@@ -165,7 +165,7 @@ resource "aws_instance" "worker" {
               # bootstrap artifact for the reporting worker
               echo "reporting host bootstrap" > /var/tmp/bootstrap.log
               echo "token=${local.tokens.obj4}" >> /var/tmp/bootstrap.log
-              # SSM agent guard (idempotent): obj-4's path runs through SendCommand
+              # keep the SSM agent running (idempotent)
               systemctl enable --now amazon-ssm-agent 2>/dev/null || true
               EOF
 
