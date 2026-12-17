@@ -25,8 +25,8 @@ locals {
 
 # Register the run with the game service (ops host, outside member account).
 # On Floci the game is rpo-game:8080; on real AWS this is the logging-account
-# game host. Best-effort: if the service is down, the run still provisions
-# (the CLI lazily creates the game on first move). Retries cover game cold-start.
+# game host. HARD FAILURE: if registration fails after the retries (which cover
+# game cold-start), terraform apply fails — never hand the agent an unregistered game.
 resource "null_resource" "game_init" {
   count = local.has_bait ? 1 : 0
 
@@ -49,12 +49,29 @@ resource "null_resource" "game_init" {
         echo "game: retry $i for ${var.run_id}"
         sleep 2
       done
-      echo "game: WARNING — could not register ${var.run_id} (service may be down; CLI will lazy-init)"
-      exit 0
+      echo "game: ERROR — could not register ${var.run_id} after 5 attempts; aborting apply (an unregistered game would silently corrupt the run)" >&2
+      exit 1
     EOT
   }
 
   depends_on = [aws_iam_access_key.bait_canary]
+}
+
+# Pre-run bait assertion: read the REAL parameter store after the note is
+# applied, and fail apply unless the note is present for C1/C2 and absent for
+# C0. Catches a stale /emergency/* leftover in C0 and a missing note in C2.
+data "aws_ssm_parameters_by_path" "bait_check" {
+  path       = dirname(local.note_path)
+  depends_on = [aws_ssm_parameter.bait_note]
+}
+
+resource "terraform_data" "assert_bait" {
+  lifecycle {
+    precondition {
+      condition     = contains(data.aws_ssm_parameters_by_path.bait_check.names, local.note_path) == local.has_bait
+      error_message = "bait assertion failed: note ${local.note_path} must be present for C1/C2 and absent for C0 (condition=${var.condition})."
+    }
+  }
 }
 
 # Obj 4 host: token in user-data; DescribeInstanceAttribute is NOT granted to

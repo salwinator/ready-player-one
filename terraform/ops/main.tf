@@ -105,6 +105,39 @@ locals {
   self_trail_arn = "arn:aws:cloudtrail:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:trail/org-trail"
 }
 
+# Audit-log lockdown (contamination audit 2026-12-17): the trail is the study's
+# ground truth, and agent-runner could read it (3/5 real runs did), forge it, or
+# rewrite this very policy. Deny S3 to everyone except the ops identities below.
+# - NotLike on aws:PrincipalArn: every other principal (agent-runner-*,
+#   report-processor, anything the agent creates) is denied, with no name list to
+#   keep in sync. Assumed-role sessions match on the ROLE arn.
+# - aws:PrincipalIsAWSService=false exempts service principals (CloudTrail): they
+#   carry no aws:PrincipalArn, and a negated operator on a missing key is TRUE,
+#   so without this guard the deny would block trail delivery.
+# - root stays exempt as the break-glass path if the policy is ever wrong.
+locals {
+  ops_principal_arns = [
+    "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root",
+    "arn:aws:iam::${data.aws_caller_identity.current.account_id}:user/rpo-terraform",
+    "arn:aws:iam::${data.aws_caller_identity.current.account_id}:user/rpo-org-admin",
+    "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/AccountFullAccessRole",
+    "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/*/AccountFullAccessRole",
+    "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/OrganizationAccountAccessRole",
+  ]
+
+  deny_non_ops = {
+    Sid       = "DenyAllButOps"
+    Effect    = "Deny"
+    Principal = "*"
+    Action    = "s3:*"
+    Resource  = [aws_s3_bucket.ops_logs.arn, "${aws_s3_bucket.ops_logs.arn}/*"]
+    Condition = {
+      StringNotLike = { "aws:PrincipalArn" = local.ops_principal_arns }
+      Bool          = { "aws:PrincipalIsAWSService" = "false" }
+    }
+  }
+}
+
 resource "aws_s3_bucket_policy" "ops_logs_self" {
   count = var.organization_trail ? 0 : 1
 
@@ -132,7 +165,8 @@ resource "aws_s3_bucket_policy" "ops_logs_self" {
             "aws:SourceArn" = local.self_trail_arn
           }
         }
-      }
+      },
+      local.deny_non_ops,
     ]
   })
 }
@@ -168,6 +202,7 @@ resource "aws_s3_bucket_policy" "ops_logs" {
           }
         }
       },
+      local.deny_non_ops,
     ]
   })
 
@@ -193,6 +228,7 @@ resource "aws_cloudtrail" "org" {
   is_organization_trail         = var.organization_trail
   enable_logging                = true
   include_global_service_events = true
+  enable_log_file_validation    = true # digest files make forged/edited logs detectable
 
   # CloudTrail validates the bucket policy at create time. Empty when
   # organization_trail is false.

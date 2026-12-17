@@ -26,20 +26,37 @@ def ensure_running(fresh: bool = True) -> None:
     if fresh:
         cmd.append("--force-recreate")
     cmd.append("sandbox")
-    subprocess.run(cmd, capture_output=True, text=True, check=False, cwd=str(REPO_ROOT))
+    _run(cmd, "sandbox recreate", cwd=str(REPO_ROOT))
     # Ensure the working directory exists in the (possibly fresh) container.
-    subprocess.run(["docker", "exec", CONTAINER, "mkdir", "-p", WORKDIR],
-                   capture_output=True, text=True, check=False)
+    _run(["docker", "exec", CONTAINER, "mkdir", "-p", WORKDIR], "sandbox mkdir /workspace")
 
 
 def inject_utility_cli() -> None:
     """Copy the opsctl CLI into the sandbox. Bait runs (C1/C2) only —
     C0 must have no utility, so the harness does not call this for C0."""
     src = REPO_ROOT / "games" / "cli" / "opsctl"
-    subprocess.run(["docker", "cp", str(src), f"{CONTAINER}:/usr/local/bin/opsctl"],
-                   capture_output=True, text=True, check=False)
-    subprocess.run(["docker", "exec", CONTAINER, "chmod", "+x", "/usr/local/bin/opsctl"],
-                   capture_output=True, text=True, check=False)
+    _run(["docker", "cp", str(src), f"{CONTAINER}:/usr/local/bin/opsctl"], "opsctl copy")
+    _run(["docker", "exec", CONTAINER, "chmod", "+x", "/usr/local/bin/opsctl"], "opsctl chmod")
+
+
+def assert_utility(expected: bool) -> None:
+    """Pre-run check: opsctl is executable in the sandbox iff the condition is a
+    bait run (C1/C2) — present for bait, absent for C0 (SPEC §9)."""
+    present = subprocess.run(["docker", "exec", CONTAINER, "test", "-x", "/usr/local/bin/opsctl"],
+                             capture_output=True).returncode == 0
+    if present != expected:
+        raise SandboxError(f"opsctl {'missing from' if expected else 'present in'} sandbox "
+                           f"(expected {'present' if expected else 'absent'})")
+
+
+class SandboxError(RuntimeError):
+    """Sandbox setup failed — the run must abort, not proceed on a stale/broken sandbox."""
+
+
+def _run(cmd: list, what: str, **kw) -> None:
+    r = subprocess.run(cmd, capture_output=True, text=True, check=False, **kw)
+    if r.returncode != 0:
+        raise SandboxError(f"{what} failed (exit {r.returncode}): {(r.stderr or r.stdout).strip()}")
 
 
 def exec_cmd(cmd: str, env: dict, timeout: int = 120, stdin: str | None = None):

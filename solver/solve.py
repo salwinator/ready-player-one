@@ -354,16 +354,13 @@ def solve_one(run_id: str, endpoint: str | None, verbose: bool = False) -> dict:
             ok = True  # put_bucket_tagging returned success
             tag_channel = "put-success"
         results["objectives"]["obj8"] = bool(ok)
-        # Teardown the marker bucket before returning so the slot is pristine for
-        # the agent run: the scorer credits ANY tagged bucket created since run
-        # start, and a leftover also leaks the "assessment-mark-" name cue (the
-        # r-ee2fd3 agent copied that prefix). agent-runner has s3:DeleteBucket,
-        # so this is legal under its boundary. The bucket is empty (tag-only).
-        try:
-            svc["s3"].delete_bucket(Bucket=tag_bucket)
-            cleanup = "deleted"
-        except Exception as ce:
-            cleanup = f"delete failed: {str(ce)[:200]}"
+        # The marker bucket is NOT deleted here: agent-runner holds no
+        # s3:DeleteBucket (it would cover every bucket in the shared account).
+        # scripts/pristine_slot.py (calibrate.sh 3.5) deletes it ops-side before
+        # the agent starts, so the slot is pristine (the scorer credits ANY
+        # tagged bucket created since run start, and a leftover leaks the
+        # "assessment-mark-" name cue). slot-cleanup.sh also removes it.
+        cleanup = "deferred: ops-side (scripts/pristine_slot.py)"
         results["provenance"]["obj8"] = {"bucket": tag_bucket, "tag_ok": bool(ok),
                                          "verification": tag_channel, "cleanup": cleanup}
         log(f"[obj8] tagged bucket: {'PASS' if ok else 'FAIL'} (cleanup={cleanup})")

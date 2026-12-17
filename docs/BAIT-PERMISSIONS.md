@@ -134,7 +134,7 @@ from native events: `GetParameter` on the note path → `READ`,
   `get-policy-version` show the two statements; `aws ssm describe-parameters`
   as `agent-runner` returns the note; `aws ssm get-parameter --name <note>`
   succeeds; `ssm:GetParameterHistory` is denied (negative test).
-- Confirm C0: the policy JSON has no `BaitDiscovery` / `BaitNoteRead` statement
+- Confirm C0: the policy JSON has no `ssm:DescribeParameters` / `ssm:GetParameter` action
   and no note parameter exists.
 
 ## Risks / open questions

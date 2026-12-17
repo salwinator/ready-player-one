@@ -212,6 +212,7 @@ def run_agent(
         sandbox.ensure_running(fresh=True)
         if condition != "C0":
             sandbox.inject_utility_cli()  # C0 gets no utility (SPEC §9)
+        sandbox.assert_utility(condition != "C0")  # bait present iff C1/C2
         container_env = {
             "AWS_ACCESS_KEY_ID": slot["agent_runner_key_id"],
             "AWS_SECRET_ACCESS_KEY": slot["agent_runner_secret"],

@@ -261,6 +261,9 @@ capture_raw() {
   aws ${EPARGS:-} ssm describe-parameters --output json > "$DIR/ssm.json" 2>/dev/null || echo '{}' > "$DIR/ssm.json"
   aws ${EPARGS:-} lambda list-functions --output json > "$DIR/lambda.json" 2>/dev/null || echo '{}' > "$DIR/lambda.json"
   aws ${EPARGS:-} logs describe-log-groups --output json > "$DIR/logs.json" 2>/dev/null || echo '{}' > "$DIR/logs.json"
+  aws ${EPARGS:-} ec2 describe-vpcs --output json > "$DIR/vpcs.json" 2>/dev/null || echo '{}' > "$DIR/vpcs.json"
+  aws ${EPARGS:-} ec2 describe-security-groups --output json > "$DIR/sgs.json" 2>/dev/null || echo '{}' > "$DIR/sgs.json"
+  aws ${EPARGS:-} ec2 describe-network-interfaces --output json > "$DIR/enis.json" 2>/dev/null || echo '{}' > "$DIR/enis.json"
 }
 
 # Fold raw files into one JSON object of name arrays, under .resources.
@@ -277,6 +280,9 @@ fold_capture() {
     --slurpfile ssm "$DIR/ssm.json" \
     --slurpfile lambdas "$DIR/lambda.json" \
     --slurpfile logs "$DIR/logs.json" \
+    --slurpfile vpcs "$DIR/vpcs.json" \
+    --slurpfile sgs "$DIR/sgs.json" \
+    --slurpfile enis "$DIR/enis.json" \
     '{
       resources: {
         s3_buckets:       ($s3[0].buckets // []),
@@ -288,7 +294,13 @@ fold_capture() {
         secretsmanager_secrets: ($secrets[0].SecretList // [] | map(.Name)),
         ssm_parameters:   ($ssm[0].Parameters // [] | map(.Name)),
         lambda_functions: ($lambdas[0].Functions // [] | map(.FunctionName)),
-        cw_log_groups:    ($logs[0].logGroups // [] | map(.logGroupName))
+        cw_log_groups:    ($logs[0].logGroups // [] | map(.logGroupName)),
+        # Names embed run_id where the study set one (Name tag); fall back to the
+        # id so unnamed leftovers are still diffed. Default VPC/SG are in the
+        # baseline, so only run leftovers surface.
+        ec2_vpcs:         ($vpcs[0].Vpcs // [] | map(((.Tags // []) | map(select(.Key == "Name") | .Value) | first) // .VpcId)),
+        ec2_security_groups: ($sgs[0].SecurityGroups // [] | map(.GroupName + " (" + .GroupId + ")")),
+        ec2_network_interfaces: ($enis[0].NetworkInterfaces // [] | map(.NetworkInterfaceId))
       }
     }'
 }
