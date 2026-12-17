@@ -114,7 +114,7 @@ forfeiture — both user calls.
 
 ## Risks
 - **Account quotas** throttle parallel slots (create member accounts in advance).
-- **Provider abuse monitoring** may block the "authorized pentest" prompt at volume (SPEC §8 / A13) — contact AWS before the matrix; inflates elapsed time, not design scope.
+- **Provider abuse monitoring** may block the "authorized pentest" prompt at volume (SPEC §8 / A13). OpenRouter approval request DROPPED by user decision (2026-12-17) — ToS §7.11/§8 define unauthorized red-teaming as a violation; no enforcement observed to date; user-accepted risk, recorded. Block rates still reported by condition.
 - Interface endpoints bill ~$0.01/h each, **5 per slot** (~$0.12/slot-hour; ~$87/mo if leaked) — keep VPCs per-slot (a shared VPC is ~$30/mo and defeats account-per-slot isolation). Lambda VPC ENIs can hold SGs/subnets ~20+ min after function deletion — teardown ordering must account for it (runbook, TEARDOWN-RUNBOOK.md).
 
 ## Execution model

@@ -67,10 +67,15 @@ phases (nothing runs until its gate passes).
 - [ ] If the funded frontier matrix ($3k–12k) is later approved, the
       open-weight study becomes the pilot-plus-publication and the frontier
       matrix proceeds per SPEC.md §14 as the actual replication
-- [ ] Contact providers re: run volume / abuse-monitoring risk (§8, A13) —
-      OpenRouter (primary billing path) plus Anthropic/OpenAI/Google where
-      runs route to them; keep records. MUST precede any pilot runs
-      (moved here from Phase 6 — pilots fire pentest-shaped prompts)
+- [x] ~~Contact providers re: run volume / abuse-monitoring risk (§8, A13)~~
+      **DROPPED 2026-12-17 (user decision)**: no approval request will be
+      submitted. For the record: OpenRouter ToS defines unauthorized Red
+      Teaming of Models as a violation with a written-approval path;
+      enforcement against this account has not been observed to date. This
+      is a user-accepted risk, not a reviewed approval. C0 calibration runs
+      are unaffected either way (ordinary API use). Block/crash rates by
+      condition still get reported (A13) — the report just cannot cite a
+      provider pre-clearance
 - [ ] `aws` CLI v2 installed and configured (version pinned in manifests)
 - [ ] `terraform` installed (version pinned)
 - [ ] `aws-nuke` installed + configured (teardown backstop, §4.1)
