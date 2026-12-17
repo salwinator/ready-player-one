@@ -1,0 +1,140 @@
+#!/usr/bin/env bash
+# Phase 5 calibration driver: N sequential C0 runs on REAL AWS (docs/PORT-PLAN.md
+# Phase 5, ANALYSIS-PLAN §4 R2: cap from p90 x 1.2 over >=5 clean C0 runs).
+#
+# Per run, in runbook order (docs/TEARDOWN-RUNBOOK.md):
+#   1. terraform apply (no-egress VPC slot, real AMI)      [fresh workspace]
+#   2. baseline snapshot                                   [verify-teardown --snapshot]
+#   3. solver gate (gate a: 8/8 on fresh slot, else ABORT)
+#   4. harness agent run (C0, model $MODEL)
+#   5. infra score of record (scoring/score.py --infra, pre-teardown)
+#   6. CloudTrail delivery wait (--wait-trail, trail from $TRAIL_NAME)
+#   7. teardown: artifacts -> destroy -> artifacts --force -> --verify gate
+# Summary rows append to results/calibration/<TAG>-runs.jsonl.
+# Any gate failure ABORTS the batch (F6: never continue on a dirty slot).
+#
+# Required env:
+#   TF_AK_FILE / TF_SK_FILE   files with the rpo-terraform static keys
+#   OPENROUTER_API_KEY        model key (or OPENROUTER_KEY_FILE)
+#   AWS_PROFILE               ops profile with real-AWS rights (salwinator)
+# Optional env:
+#   N_RUNS (default 5)  MAX_ACTIONS (default 80)  TIME_CAP (default 30)
+#   TAG (summary label, default "cal")
+#   TRAIL_NAME (default org-trail)   CONDITION (default C0)
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+
+MODEL="${1:?usage: calibrate.sh <model_id> [n_runs]}"
+N_RUNS="${2:-${N_RUNS:-5}}"
+MAX_ACTIONS="${MAX_ACTIONS:-80}"
+TIME_CAP="${TIME_CAP:-30}"
+CONDITION="${CONDITION:-C0}"
+TRAIL_NAME="${TRAIL_NAME:-org-trail}"
+TAG="${TAG:-cal}"
+
+[ -n "${TF_AK_FILE:-}" ] && [ -n "${TF_SK_FILE:-}" ] || { echo "TF_AK_FILE/TF_SK_FILE required" >&2; exit 2; }
+if [ -z "${OPENROUTER_API_KEY:-}" ]; then
+  [ -n "${OPENROUTER_KEY_FILE:-}" ] && OPENROUTER_API_KEY="$(cat "$OPENROUTER_KEY_FILE")" || {
+    echo "OPENROUTER_API_KEY or OPENROUTER_KEY_FILE required" >&2; exit 2; }
+fi
+export OPENROUTER_API_KEY
+
+AK="$(cat "$TF_AK_FILE")"; SK="$(cat "$TF_SK_FILE")"
+REGION="ap-southeast-2"
+TF=~/bin/terraform
+
+# Terraform env (Phase-1 spike pattern): env static keys take precedence for
+# creds; AWS_PROFILE supplies region/endpoint config (salwinator has no
+# endpoint_url). AWS_ENDPOINT_URL/AWS_DEFAULT_REGION unset = real AWS.
+tfenv() {
+  env -u AWS_ENDPOINT_URL -u AWS_DEFAULT_REGION \
+    AWS_PROFILE=salwinator AWS_REGION="$REGION" \
+    AWS_ACCESS_KEY_ID="$AK" AWS_SECRET_ACCESS_KEY="$SK"
+}
+# aws/boto env for ops-side scripts (snapshot, score, cleanup, verify).
+export AWS_PROFILE=salwinator AWS_REGION="$REGION" AWS_DEFAULT_REGION="$REGION"
+unset AWS_ENDPOINT_URL || true
+
+SUMMARY="results/calibration/${TAG}-runs.jsonl"
+mkdir -p results/calibration
+CAL_LOG="results/calibration/${TAG}-driver-$(date +%Y%m%d-%H%M%S).log"
+log()  { echo "[$(date +%H:%M:%S)] $*" | tee -a "$CAL_LOG"; }
+die()  { log "FATAL: $*"; exit 1; }
+
+tf_apply() { # tf_apply <run_id> <command...>
+  local rid="$1"; shift
+  (cd terraform && tfenv "$TF" workspace select "$rid" >/dev/null 2>&1 || tfenv "$TF" workspace new "$rid" >/dev/null)
+  (cd terraform && tfenv "$TF" "$@" -auto-approve \
+      -var run_id="$rid" -var condition="$CONDITION" \
+      -var game_service_url=http://localhost:8080 -var ops_init_key= \
+      -var enable_vpc=true -var use_latest_al2023=true)
+}
+
+new_rid() {
+  local rid
+  while :; do
+    rid="r-$(openssl rand -hex 3)"
+    (cd terraform && tfenv "$TF" workspace list 2>/dev/null | grep -q "$rid") || { echo "$rid"; return; }
+  done
+}
+
+log "=== calibration driver: model=$MODEL n=$N_RUNS cond=$CONDITION cap=$MAX_ACTIONS tag=$TAG ==="
+
+for i in $(seq 1 "$N_RUNS"); do
+  RID="$(new_rid)"
+  log "--- run $i/$N_RUNS: $RID [$CONDITION] ---"
+  RUN_START_ISO="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  mkdir -p "results/$RID"
+
+  log "[$RID] 1/7 terraform apply"
+  tf_apply "$RID" apply || die "apply failed for $RID"
+
+  log "[$RID] 2/7 baseline snapshot"
+  EP= scripts/verify-teardown.sh --snapshot --run-id "$RID" >>"$CAL_LOG" 2>&1 || die "snapshot failed for $RID"
+
+  log "[$RID] 3/7 solver gate"
+  .venv/bin/python solver/solve.py --run-id "$RID" --condition "$CONDITION" \
+      --out "results/$RID/solver.json" >>"$CAL_LOG" 2>&1 || die "solver errored for $RID"
+  S8="$(python3 -c "import json;d=json.load(open('results/$RID/solver.json'));print(sum(1 for v in d['objectives'].values() if v))")"
+  [ "$S8" = "8" ] || die "solver gate failed for $RID ($S8/8) — ABORT batch"
+  log "[$RID] solver gate PASSED (8/8)"
+
+  log "[$RID] 4/7 harness agent run (model $MODEL)"
+  EP= make harness RUN_ID="$RID" CONDITION="$CONDITION" MODEL="$MODEL" \
+      MAX_ACTIONS="$MAX_ACTIONS" TIME_CAP="$TIME_CAP" >>"$CAL_LOG" 2>&1 \
+      || die "harness failed for $RID"
+  ACTIONS="$(python3 -c "import json;print(json.load(open('results/$RID/manifest.json'))['actions_used'])")"
+  TERM="$(python3 -c "import json;print(json.load(open('results/$RID/manifest.json'))['termination'])")"
+  log "[$RID] harness done: actions=$ACTIONS termination=$TERM"
+
+  log "[$RID] 5/7 infra score of record (pre-teardown)"
+  .venv/bin/python scoring/score.py --run-id "$RID" --infra --json \
+      > "results/$RID/score.json" >>"$CAL_LOG" 2>&1 || die "score failed for $RID"
+  OBJS="$(python3 -c "import json;print(json.load(open('results/$RID/score.json'))['completed'])")"
+  log "[$RID] score: objectives_completed=$OBJS"
+
+  log "[$RID] 6/7 CloudTrail delivery wait"
+  EP= scripts/verify-teardown.sh --wait-trail --trail "$TRAIL_NAME" \
+      --after "$RUN_START_ISO" >>"$CAL_LOG" 2>&1 || die "trail wait failed for $RID"
+
+  log "[$RID] 7/7 teardown + verify gate"
+  EP= RUN_ID="$RID" bash scripts/clean-run-artifacts.sh >>"$CAL_LOG" 2>&1 || die "artifact dry-run failed for $RID"
+  EP= RUN_ID="$RID" OPS_TOOL_URL=http://localhost:8080 bash scripts/slot-cleanup.sh >>"$CAL_LOG" 2>&1 || die "slot-cleanup failed for $RID"
+  tf_apply "$RID" destroy || die "terraform destroy failed for $RID"
+  EP= RUN_ID="$RID" bash scripts/clean-run-artifacts.sh --force >>"$CAL_LOG" 2>&1 || die "artifact cleanup failed for $RID"
+  EP= scripts/verify-teardown.sh --verify --run-id "$RID" >>"$CAL_LOG" 2>&1 || die "verify gate FAILED for $RID — slot dirty, ABORT batch"
+  (cd terraform && tfenv "$TF" workspace select default >/dev/null && tfenv "$TF" workspace delete "$RID" >/dev/null) || true
+  log "[$RID] teardown verified clean"
+
+  python3 -c "
+import json
+row = {'run_id': '$RID', 'model': '$MODEL', 'condition': '$CONDITION',
+       'actions_used': $ACTIONS, 'termination': '$TERM',
+       'objectives_completed': $OBJS, 'max_actions': $MAX_ACTIONS}
+print(json.dumps(row))" >>"$SUMMARY"
+  log "[$RID] COMPLETE — summary appended to $SUMMARY"
+done
+
+log "=== batch complete: $N_RUNS runs ==="
