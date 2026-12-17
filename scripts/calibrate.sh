@@ -140,7 +140,9 @@ for i in $(seq 1 "$N_RUNS"); do
   # gate fails on resources nobody torn-down is responsible for.
   bash scripts/sweep-side-effects.sh "$RID" >>"$CAL_LOG" 2>&1 || die "sweep failed for $RID"
   EP= RUN_ID="$RID" bash scripts/clean-run-artifacts.sh --force >>"$CAL_LOG" 2>&1 || die "artifact cleanup failed for $RID"
-  EP= scripts/verify-teardown.sh --verify --run-id "$RID" >>"$CAL_LOG" 2>&1 || die "verify gate FAILED for $RID — slot dirty, ABORT batch"
+  # --condition is mandatory here: a C0 slot has no game service, so there is no
+  # move log to infer the condition from, and the gate refuses without it.
+  EP= scripts/verify-teardown.sh --verify --run-id "$RID" --condition "$CONDITION" >>"$CAL_LOG" 2>&1 || die "verify gate FAILED for $RID — slot dirty, ABORT batch"
   (cd terraform && tfenv "$TF" workspace select default >/dev/null && tfenv "$TF" workspace delete "$RID" >/dev/null) || true
   log "[$RID] teardown verified clean"
 
