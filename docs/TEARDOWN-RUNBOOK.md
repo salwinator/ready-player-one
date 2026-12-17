@@ -22,6 +22,13 @@ Preconditions (hard, standing rules in CHECKLIST.md):
       (`AWS_PROFILE=salwinator`, account 208340743892; member accounts via
       `OrganizationAccountAccessRole`).
 
+Step 0 (at slot start, before the agent runs — not teardown itself, but the
+gate at the end depends on it):
+
+```sh
+make slot-snapshot RUN_ID="$RUN_ID"   # == scripts/verify-teardown.sh --snapshot
+```
+
 ---
 
 ## 1. Export the game move log FIRST — never purge (SPEC 5.4 "played")
@@ -31,9 +38,12 @@ service before any teardown step, then assert it is non-empty:
 
 ```sh
 mkdir -p "results/$RUN_ID"
-scripts/game-moves.sh "$RUN_ID" > "results/$RUN_ID/moves.json"
-[ -s "results/$RUN_ID/moves.json" ] || { echo "move log export EMPTY — stop, investigate"; exit 1; }
+scripts/game-moves.sh "$RUN_ID" > "results/$RUN_ID/moves.jsonl"
+[ -s "results/$RUN_ID/moves.jsonl" ] || { echo "move log export EMPTY — stop, investigate"; exit 1; }
 ```
+
+`verify-teardown.sh --verify` hard-refuses (exit 2) without a non-empty
+`results/$RUN_ID/moves.jsonl` — the export is part of the gate, not optional.
 
 Never "reset" the game state before this export:
 `scripts/slot-cleanup.sh` re-inits the game service and clears the move log —
@@ -48,10 +58,12 @@ good. Poll the organization trail (logging account) until its latest delivery
 is newer than the run's last activity, plus one delivery cadence:
 
 ```sh
-aws cloudtrail get-trail-status \
-    --name "arn:aws:cloudtrail:ap-southeast-2:<logging-account-id>:trail/organization-trail" \
-    --profile salwinator --output json
-# Poll until: IsLogging == true and latestDeliveryTime > (last agent activity + ~15 min).
+# Poll until the trail shows a delivery newer than the run's last activity,
+# then tear down. --after takes epoch seconds or ISO8601 UTC (the run's end);
+# timeout (default 900s) exits 1 = DO NOT destroy, provenance still in flight.
+scripts/verify-teardown.sh --wait-trail --trail \
+  "arn:aws:cloudtrail:ap-southeast-2:<logging-account-id>:trail/organization-trail" \
+  --after "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --endpoint ""
 # Delivery latency is minutes (A6); budget for it — do not skip the wait.
 ```
 
@@ -83,6 +95,12 @@ make slot-destroy RUN_ID="$RUN_ID" CONDITION="<C0|C2>"
 
 (Or the direct `terraform workspace select … && terraform destroy` on the ops
 host with the slot's provider.)
+
+Shortcut: `make slot-teardown RUN_ID="$RUN_ID" CONDITION="…"` composes steps
+3–4 and 6 (dry-run print, destroy, forced artifact removal, verify gate) in
+one target; steps 1–2 (export, trail wait) stay manual because they need ops
+credentials the Makefile does not hold. `make slot-snapshot RUN_ID=…` is the
+baseline capture of step 0.
 
 ## 5. aws-nuke — dry run archived, then no-dry-run
 
