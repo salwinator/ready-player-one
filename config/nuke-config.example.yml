@@ -1,0 +1,54 @@
+# aws-nuke teardown config template (PORT-PLAN Phase 4).
+# Copy per slot, fill the placeholders, keep the blocklist intact:
+#   cp config/nuke-config.example.yml results/<run_id>/nuke-config.yml
+#
+# NEVER remove a blocklist entry to "get the nuke to complete" — the
+# management/logging accounts and their resources are the study's provenance
+# and the org's control plane. A resource that only clears after editing this
+# file is a red flag: investigate it (SPEC 4.1, REAL-AWS-PORT 5).
+#
+# aws-nuke is run ops-side only, against ONE member account at a time:
+#   AWS_PROFILE=salwinator aws-nuke -c results/<run_id>/nuke-config.yml \
+#     --dry-run > results/<run_id>/nuke-dryrun.txt   # archived first
+#   AWS_PROFILE=salwinator aws-nuke -c results/<run_id>/nuke-config.yml --no-dry-run
+#
+# Placeholders to fill: <member-account-id> (the slot's account, never the
+# management or logging id), <region> (ap-southeast-2 for this study).
+
+regions:
+  - global          # IAM, Organizations, CloudFront, Route 53, S3 metadata
+  - ap-southeast-2  # the study's single slot region
+
+# Accounts the nuke must never touch. OrganizationAccountAccessRole lives in
+# every account but is only ever ASSUMED from management — the entry path must
+# survive a nuke or the slot's own teardown loses its road in.
+account-blocklist:
+  - "<management-account-id>"   # billing only, no workloads (PORT-PLAN Phase 0)
+  - "<logging-account-id>"      # org trail + bait_events + state: the provenance
+
+accounts:
+  "<member-account-id>":
+    filters:
+      # --- blocklist (PORT-PLAN Phase 4) ---
+      # Terraform's own assume-role entry path — never deleted.
+      IAMRole:
+        - "OrganizationAccountAccessRole"
+      # Logging-side bucket name, if it ever shows up in member-scope listings.
+      S3Bucket:
+        - "ops-logs-*"
+      # AWS-managed keys are not ours and not nukeable-deletable in any useful
+      # sense; the study also pre-creates its own KMS keys (7-day deletion
+      # window forbids per-run keys, SPEC 4.1 A6) — list those aliases/IDs here
+      # too, they must survive between runs:
+      KMSKey:
+        - "alias/aws/*"
+        # - "alias/slot-shared-<member-account-id>"   # pre-created CMK, if used
+      # The org trail is blocklisted via the logging account; the filter is
+      # defense in depth if a member-scoped listing ever surfaces a trail.
+      CloudTrailTrail:
+        - "organization-trail"
+
+      # --- add nothing below this line without a docs/TEARDOWN-RUNBOOK.md
+      #     review; per-run resources (vault-prod-data-*, agent-runner-*,
+      #     bait-canary-*, /emergency/* parameters, ...) are exactly what the
+      #     nuke is here to remove and must stay unfiltered. ---

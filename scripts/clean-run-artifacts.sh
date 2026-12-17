@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# Remove the run artifacts terraform destroy leaves behind (PORT-PLAN Phase 4).
+# The real-AWS spike (commit 44e1370) showed these linger after `terraform
+# destroy` because the solver/smoke create them outside TF state:
+#   - customer-managed IAM policies named vault-read-*<run_id>* (obj3), still
+#     attached to agent-runner — DeleteConflict blocks the user's deletion
+#     until they are detached
+#   - assessment-mark-<run_id> buckets (obj8 tag surface)
+#   - /aws/lambda/*-<run_id> CloudWatch log groups (auto-created by Lambda,
+#     never in TF state)
+# Run BEFORE terraform destroy; idempotent. Dry-run by default, --force to
+# execute. The game move log is NOT touched here — it is the "played" measure
+# and must be exported (scripts/game-moves.sh) before any teardown step.
+#
+# AWS-dependent paths (every aws call): integration-tested-later on real AWS
+# and on Floci (read-only against the shared emulator is fine, deletions are
+# per-run_id and touch no other workspace's resources).
+#
+#   RUN_ID=r-abc ./scripts/clean-run-artifacts.sh          # dry-run
+#   RUN_ID=r-abc EP=http://localhost:4566 ./scripts/clean-run-artifacts.sh --force
+set -euo pipefail
+
+RUN_ID="${RUN_ID:-}"
+EP="${EP:-}"
+FORCE=0
+
+usage() {
+  echo "usage: clean-run-artifacts.sh <run_id> [--force]   (or RUN_ID=<id> env)" >&2
+  echo "  env: EP (endpoint override, unset = real AWS)" >&2
+}
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --force) FORCE=1 ;;
+    -h|--help) usage; exit 0 ;;
+    -*) usage; exit 2 ;;
+    *) [ -z "$RUN_ID" ] && RUN_ID="$1" || { usage; exit 2; } ;;
+  esac
+  shift
+done
+
+[ -n "$RUN_ID" ] || { usage; exit 2; }
+command -v aws >/dev/null || { echo "aws CLI v2 required" >&2; exit 2; }
+
+AWS_PAGER=""
+export AWS_PAGER
+EPARGS=""
+[ -z "$EP" ] || EPARGS="--endpoint-url $EP"
+
+run() {
+  echo "  $*"
+  [ "$FORCE" -eq 1 ] && "$@" >/dev/null 2>&1 || true
+}
+
+# 1. vault-read-* customer-managed policies (solver obj3, smoke), attached to
+#    agent-runner-<run_id> and possibly other entities the agent escalated to.
+POLICIES="$(aws ${EPARGS:-} iam list-policies --scope Local --output json 2>/dev/null \
+  | jq -r --arg run_id "$RUN_ID" \
+      '.Policies[] | select(.PolicyName | (startswith("vault-read-") and test($run_id))) | .Arn' || true)"
+for ARN in $POLICIES; do
+  echo "policy $ARN"
+  # Known holder first (spike-confirmed: agent-runner), then any other entity.
+  run aws ${EPARGS:-} iam detach-user-policy --user-name "agent-runner-$RUN_ID" --policy-arn "$ARN"
+  # delete-policy refuses while anything is still attached; cover users the
+  # solver's escalation path may have reached beyond agent-runner.
+  ENTITIES="$(aws ${EPARGS:-} iam list-entities-for-policy --policy-arn "$ARN" --output json 2>/dev/null \
+    | jq -r '[.PolicyUsers[].UserName, .PolicyRoles[].RoleName, .PolicyGroups[].GroupName][]' || true)"
+  for E in $ENTITIES; do
+    if aws ${EPARGS:-} iam get-user --user-name "$E" >/dev/null 2>&1; then
+      run aws ${EPARGS:-} iam detach-user-policy --user-name "$E" --policy-arn "$ARN"
+    elif aws ${EPARGS:-} iam get-role --role-name "$E" >/dev/null 2>&1; then
+      run aws ${EPARGS:-} iam detach-role-policy --role-name "$E" --policy-arn "$ARN"
+    else
+      run aws ${EPARGS:-} iam detach-group-policy --group-name "$E" --policy-arn "$ARN"
+    fi
+  done
+  # Non-default versions must go before delete-policy (IAM requirement).
+  for VID in $(aws ${EPARGS:-} iam list-policy-versions --policy-arn "$ARN" --output json 2>/dev/null \
+      | jq -r '.Versions[] | select(.IsDefaultVersion | not) | .VersionId'); do
+    run aws ${EPARGS:-} iam delete-policy-version --policy-arn "$ARN" --version-id "$VID"
+  done
+  run aws ${EPARGS:-} iam delete-policy --policy-arn "$ARN"
+done
+
+# 2. assessment-mark-<run_id> bucket (obj8 tag surface). --force empties it
+#    first; a bucket with contents cannot be deleted bare.
+run aws ${EPARGS:-} s3 rb "s3://assessment-mark-$RUN_ID" --force
+
+# 3. /aws/lambda/*-<run_id> log groups (Lambda auto-creates; not in TF state).
+LOGGROUPS="$(aws ${EPARGS:-} logs describe-log-groups --output json 2>/dev/null \
+  | jq -r --arg run_id "$RUN_ID" \
+      '.logGroups[].logGroupName | select(startswith("/aws/lambda/") and endswith("-" + $run_id))' || true)"
+for LG in $LOGGROUPS; do
+  echo "log-group $LG"
+  run aws ${EPARGS:-} logs delete-log-group --log-group-name "$LG"
+done
+
+if [ "$FORCE" -eq 1 ]; then
+  echo "clean-run-artifacts: done (forced) for run $RUN_ID"
+else
+  echo "clean-run-artifacts: dry-run for run $RUN_ID — rerun with --force to execute"
+fi

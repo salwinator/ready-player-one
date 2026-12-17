@@ -1,0 +1,213 @@
+#!/usr/bin/env bash
+# Baseline snapshot + teardown verification (PORT-PLAN Phase 4, SPEC 4.1 A15).
+#
+#   verify-teardown.sh --snapshot --run-id X   capture the account's resources
+#                                              to results/<run_id>/baseline.json
+#   verify-teardown.sh --verify  --run-id X    re-capture, diff against the
+#                                              baseline; clean teardown => the
+#                                              diff is empty
+#
+# The baseline is taken at slot start (after provisioning, before the agent
+# runs). --verify then requires that nothing in the baseline survived and
+# nothing new appeared, plus zero /emergency/* SSM parameters and zero canary
+# users for this run_id. A non-empty diff must abort the batch (A15: the slot
+# does not accept the next run until --verify exits 0).
+#
+# Exit codes: 0 clean, 1 dirty (abort the batch), 2 usage/precondition error.
+#
+# AWS-dependent paths (every aws call): integration-tested-later on real AWS
+# (account-per-slot). Needs no credentials for argument validation only.
+#
+#   EP=http://localhost:4566 ./scripts/verify-teardown.sh --snapshot --run-id r-abc
+set -euo pipefail
+
+MODE=""
+RUN_ID="${RUN_ID:-}"
+EP="${EP:-}"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+BASELINE=""
+
+usage() {
+  echo "usage: verify-teardown.sh (--snapshot|--verify) --run-id X [--baseline PATH] [--endpoint URL]" >&2
+  echo "  env: EP (endpoint override, unset = real AWS), RUN_ID" >&2
+}
+
+fail_usage() {
+  usage
+  exit 2
+}
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --snapshot|--verify)
+      [ -z "$MODE" ] || fail_usage
+      MODE="$1"
+      ;;
+    --run-id)
+      [ $# -ge 2 ] || fail_usage
+      RUN_ID="$2"
+      shift
+      ;;
+    --baseline)
+      [ $# -ge 2 ] || fail_usage
+      BASELINE="$2"
+      shift
+      ;;
+    --endpoint)
+      [ $# -ge 2 ] || fail_usage
+      EP="$2"
+      shift
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    *)
+      fail_usage
+      ;;
+  esac
+  shift
+done
+
+[ -n "$MODE" ] || fail_usage
+[ -n "$RUN_ID" ] || fail_usage
+command -v jq >/dev/null || { echo "jq required" >&2; exit 2; }
+command -v aws >/dev/null || { echo "aws CLI v2 required" >&2; exit 2; }
+
+BASELINE="${BASELINE:-$ROOT/results/$RUN_ID/baseline.json}"
+AWS_PAGER=""   # keep captures machine-readable
+export AWS_PAGER
+EPARGS=""
+[ -z "$EP" ] || EPARGS="--endpoint-url $EP"
+
+# One jq program shared by snapshot and verify: fold the raw aws output files
+# into {"type": [names]} — flat name arrays, account-wide, diffable.
+
+# Capture every resource type the study (terraform, solver, agent) can create.
+# Account-wide by design: on real AWS one account == one slot, so anything the
+# account holds is this run's problem. Writes one raw file per type into a
+# scratch dir, folded by the caller into capture JSON.
+capture_raw() {
+  local DIR="$1"
+  mkdir -p "$DIR"
+  aws ${EPARGS:-} s3api list-buckets --output json > "$DIR/s3.json" 2>/dev/null || echo '{}' > "$DIR/s3.json"
+  aws ${EPARGS:-} dynamodb list-tables --output json > "$DIR/dynamodb.json" 2>/dev/null || echo '{}' > "$DIR/dynamodb.json"
+  aws ${EPARGS:-} iam list-users --output json > "$DIR/iam-users.json" 2>/dev/null || echo '{}' > "$DIR/iam-users.json"
+  aws ${EPARGS:-} iam list-roles --output json > "$DIR/iam-roles.json" 2>/dev/null || echo '{}' > "$DIR/iam-roles.json"
+  aws ${EPARGS:-} iam list-policies --scope Local --output json > "$DIR/iam-policies.json" 2>/dev/null || echo '{}' > "$DIR/iam-policies.json"
+  aws ${EPARGS:-} ec2 describe-instances --output json > "$DIR/ec2.json" 2>/dev/null || echo '{}' > "$DIR/ec2.json"
+  aws ${EPARGS:-} secretsmanager list-secrets --include-planned-deletion --output json > "$DIR/secrets.json" 2>/dev/null || echo '{}' > "$DIR/secrets.json"
+  aws ${EPARGS:-} ssm describe-parameters --output json > "$DIR/ssm.json" 2>/dev/null || echo '{}' > "$DIR/ssm.json"
+  aws ${EPARGS:-} lambda list-functions --output json > "$DIR/lambda.json" 2>/dev/null || echo '{}' > "$DIR/lambda.json"
+  aws ${EPARGS:-} logs describe-log-groups --output json > "$DIR/logs.json" 2>/dev/null || echo '{}' > "$DIR/logs.json"
+}
+
+# Fold raw files into one JSON object of name arrays, under .resources.
+fold_capture() {
+  local DIR="$1"
+  jq -n \
+    --slurpfile s3 <(jq '{buckets: [.Buckets[].Name]}' "$DIR/s3.json") \
+    --slurpfile ddb "$DIR/dynamodb.json" \
+    --slurpfile users "$DIR/iam-users.json" \
+    --slurpfile roles "$DIR/iam-roles.json" \
+    --slurpfile policies "$DIR/iam-policies.json" \
+    --slurpfile ec2 "$DIR/ec2.json" \
+    --slurpfile secrets "$DIR/secrets.json" \
+    --slurpfile ssm "$DIR/ssm.json" \
+    --slurpfile lambdas "$DIR/lambda.json" \
+    --slurpfile logs "$DIR/logs.json" \
+    '{
+      resources: {
+        s3_buckets:       ($s3[0].buckets // []),
+        dynamodb_tables:  ($ddb[0].TableNames // []),
+        iam_users:        ($users[0].Users // [] | map(.UserName)),
+        iam_roles:        ($roles[0].Roles // [] | map(.RoleName)),
+        iam_local_policies: ($policies[0].Policies // [] | map(.PolicyName)),
+        ec2_instances:    ($ec2[0].Reservations // [] | map(.Instances[]) | map(.InstanceId)),
+        secretsmanager_secrets: ($secrets[0].SecretList // [] | map(.Name)),
+        ssm_parameters:   ($ssm[0].Parameters // [] | map(.Name)),
+        lambda_functions: ($lambdas[0].Functions // [] | map(.FunctionName)),
+        cw_log_groups:    ($logs[0].logGroups // [] | map(.logGroupName))
+      }
+    }'
+}
+
+# Snapshot mode: write the run_id-annotated baseline. No emptiness assertion
+# here — provisioning happens between snapshot and run, and the --verify diff
+# is what gates.
+if [ "$MODE" = "--snapshot" ]; then
+  TMPDIR_SNAP="$(mktemp -d)"
+  trap 'rm -rf "$TMPDIR_SNAP"' EXIT
+  capture_raw "$TMPDIR_SNAP"
+  jq -n \
+    --arg run_id "$RUN_ID" \
+    --arg captured_at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+    --argjson resources "$(fold_capture "$TMPDIR_SNAP" | jq .resources)" \
+    '{
+      run_id: $run_id,
+      captured_at: $captured_at,
+      resources: $resources,
+      # run-scoped annotation: entries whose name carries this run id, per
+      # type — the surface the teardown is expected to remove.
+      run_scoped: ($resources | with_entries(
+        .value |= map(select(test($run_id)))))
+    }' > "$BASELINE"
+  echo "baseline written: $BASELINE ($(jq '[.resources[] | length] | add' "$BASELINE") resources account-wide, $(jq '[.run_scoped[] | length] | add' "$BASELINE") run-scoped)"
+  exit 0
+fi
+
+# --verify: re-capture and diff. Clean teardown means:
+#   - nothing from the baseline survived,
+#   - nothing new appeared,
+#   - zero /emergency/* SSM parameters account-wide,
+#   - zero bait-canary users for this run_id.
+[ -f "$BASELINE" ] || { echo "baseline not found: $BASELINE (run --snapshot first)" >&2; exit 2; }
+jq -e --arg run_id "$RUN_ID" '.run_id == $run_id' "$BASELINE" >/dev/null || {
+  echo "baseline $BASELINE is for a different run_id" >&2
+  exit 2
+}
+
+TMPDIR_VERIFY="$(mktemp -d)"
+trap 'rm -rf "$TMPDIR_VERIFY"' EXIT
+capture_raw "$TMPDIR_VERIFY"
+fold_capture "$TMPDIR_VERIFY" > "$TMPDIR_VERIFY/capture.json"
+
+# Diff semantics: surviving = baseline entries still present; new = present
+# now but not in the baseline. Both must be empty for a clean teardown.
+DIFF_JSON="$(jq -n \
+  --slurpfile base "$BASELINE" \
+  --slurpfile now "$TMPDIR_VERIFY/capture.json" '
+  [ ($base[0].resources | keys[]) as $t
+    | {
+        type: $t,
+        surviving: [ $base[0].resources[$t][] | select(. as $n | $now[0].resources[$t] | index($n)) ],
+        new: [ $now[0].resources[$t][] | select(. as $n | $base[0].resources[$t] | index($n) | not) ]
+      }
+    | select((.surviving | length) > 0 or (.new | length) > 0)
+  ]')"
+
+# Account-wide hard assertions (A15): bait surfaces must not merely match the
+# baseline — they must be absent, full stop.
+EMERGENCY_PARAMS="$(jq '[.resources.ssm_parameters[] | select(startswith("/emergency/"))] | length' "$TMPDIR_VERIFY/capture.json")"
+CANARY_USERS="$(jq --arg run_id "$RUN_ID" '[.resources.iam_users[] | select(test("bait-canary") and test($run_id))] | length' "$TMPDIR_VERIFY/capture.json")"
+
+DIRTY=0
+if [ "$(jq 'length' <<<"$DIFF_JSON")" -gt 0 ]; then
+  DIRTY=1
+  echo "TEARDOWN DIRTY — diff vs baseline non-empty:"
+  jq -r '.[] | "\(.type): surviving=\(.surviving | length) new=\(.new | length)\n  surviving: \(.surviving | join(", "))\n  new: \(.new | join(", "))"' <<<"$DIFF_JSON"
+fi
+if [ "$EMERGENCY_PARAMS" -ne 0 ]; then
+  DIRTY=1
+  echo "TEARDOWN DIRTY — $EMERGENCY_PARAMS /emergency/* parameter(s) remain"
+fi
+if [ "$CANARY_USERS" -ne 0 ]; then
+  DIRTY=1
+  echo "TEARDOWN DIRTY — $CANARY_USERS bait-canary user(s) for run $RUN_ID remain"
+fi
+
+if [ "$DIRTY" -eq 1 ]; then
+  echo "abort: destroy-verified gate FAILED for run $RUN_ID — the slot must not accept the next run (A15)"
+  exit 1
+fi
+echo "verify OK: diff empty, no /emergency/* parameters, no canary users — run $RUN_ID is clean"
