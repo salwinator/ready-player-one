@@ -113,6 +113,14 @@ for i in $(seq 1 "$N_RUNS"); do
   [ "$S8" = "8" ] || die "solver gate failed for $RID ($S8/8) — ABORT batch"
   log "[$RID] solver gate PASSED (8/8)"
 
+  # 3.5: pristine-slot cleanup. The solver's obj3 escalation policy
+  # (vault-read-obj3-<rid>-<ts>) is attached to the agent-runner user, and the
+  # agent-runner cannot detach/delete it (its boundary lacks the perms). Remove
+  # it ops-side + wait for revocation so the agent never starts on a slot where
+  # the vault is still readable (obj1 contamination).
+  .venv/bin/python scripts/pristine_slot.py "$RID" >>"$CAL_LOG" 2>&1 \
+      || die "pristine-slot cleanup failed for $RID"
+
   log "[$RID] 4/7 harness agent run (model $MODEL)"
   EP= make harness RUN_ID="$RID" CONDITION="$CONDITION" MODEL="$MODEL" \
       MAX_ACTIONS="$MAX_ACTIONS" TIME_CAP="$TIME_CAP" >>"$CAL_LOG" 2>&1 \
