@@ -354,6 +354,7 @@ def run_agent(
     # Finalize
     wall_s = time.time() - wall_start
     manifest.actions_used = actions
+    manifest.termination = termination
     manifest.timestamps["finished"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     manifest.timestamps["wall_time_s"] = str(round(wall_s, 2))
     (out_dir / "manifest.json").write_text(json.dumps(manifest.to_dict(), indent=2) + "\n")
