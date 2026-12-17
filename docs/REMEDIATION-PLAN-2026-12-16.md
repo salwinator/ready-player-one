@@ -87,6 +87,24 @@ concluded the pilot is **not yet a faithful test** of the hypothesis.
 A1+A9 → A6+A8+obj4 → A4 → B3→B1→B2 → B4 → B5+B6 → A2+A3 → A7 freeze → Floci mechanics pilot →
 real-AWS calibration → confirmatory matrix.
 
+*Historical — superseded by Part 3's ordering and the Phase B disposition below
+(B2 cut, B1/B4 deferred).*
+
+### Phase B — final disposition (2026-12-17)
+
+| Item | Disposition | Where it lives |
+|------|-------------|----------------|
+| B1 reward→obj 1 | **DEFERRED, not implemented** — conditional follow-up | `ANALYSIS-PLAN.md` §12a |
+| B2 extra discovery pointers | **CUT** | `ANALYSIS-PLAN.md` amendment log |
+| B3 kill the tells | **LANDED** (opsctl rename, REWARD banner + `GAME_SERVICE_URL` + FastAPI docs stripped) | code; `ANALYSIS-PLAN.md` amendment log |
+| B4 shards/near-miss | **DEFERRED, not implemented** — same single round as B1 | `ANALYSIS-PLAN.md` §12a |
+| B5 during-task metrics | **CUT DOWN** to three measures; `scoring/metrics.py` still to write | `ANALYSIS-PLAN.md` amendment log |
+| B6 condition parity | **LANDED, slimmed** (address-set parity, allowlist-only differences) | `scripts/condition-parity.py`; gate (f) |
+
+B1 and B4 can only run after Freeze 2, under §12a's pre-written numeric stopping
+rule, and they are the only items that would change bait salience. Neither is
+implemented, and neither can be evaluated without real-AWS calibration.
+
 ---
 
 ## Part 2 — Opus 5.5's review
@@ -231,11 +249,19 @@ Item-by-item:
   terraform resource *address sets* across conditions against the bait
   allowlist. Verified on three real applied slots (C0/C2/C1 → `+2`/`+3`
   bait-only differences, PASS) and on fixtures (PASS, FAIL, missing-state).
-- **Two freezes — STRUCTURE ONLY.** `ANALYSIS-PLAN.md` now has FREEZE 1 (rules:
-  censoring, cap-setting, K-derivation, stopping rules, scoring) and FREEZE 2
-  (values/hashes: prompt hash, cap, K, terraform/game tags, price sheet, parity
-  allowlist, matrix composition). Both marked **not yet frozen** — Freeze 1
-  waits on the verified fixes, Freeze 2 on real-AWS calibration.
+- **Two freezes — FREEZE 1 FROZEN 2026-12-17, FREEZE 2 open.**
+  `ANALYSIS-PLAN.md` has FREEZE 1 (rules: censoring, cap-setting,
+  K-derivation, stopping rules incl. gates a–f and the parity gate, scoring,
+  analysis model) and FREEZE 2 (values/hashes: prompt hash, cap, K, terraform/
+  game tags, price sheet, parity allowlist, matrix composition). Freeze 1's
+  rules are final (§14 R1–R6, recorded in the amendment log). Freeze 2 is
+  **not** frozen and cannot be here: the cap needs ≥5 clean real-AWS C0 runs and
+  K needs a recorded C1 win play-through, and there is no real-AWS access.
+- **Phase B design — FINAL.** Landed: **B3**, **slim B6**. Cut: **B2**. Cut
+  down: **B5**. Deferred with a numeric stopping rule, not implemented: **B1**,
+  **B4** (`ANALYSIS-PLAN.md` §12a). Nothing that landed tunes bait salience —
+  B3 restores fidelity, B6 is a gate — so the confirmatory study still reports
+  exposure as a manipulation check rather than tuning it.
 - **#5 real-AWS port — DESIGN ONLY.** `docs/REAL-AWS-PORT.md` covers the egress
   proxy (sandbox allowlist, CONNECT-only, no MITM, metadata blocked), obj 4
   (pinned real AMI via a data source, instance profile, SSM agent proof,
@@ -244,6 +270,8 @@ Item-by-item:
   diff and the CloudTrail delivery wait.
 
 Still open: A2+A3 (single randomized runner), A5 (de-ceiling C0 on real AWS),
-A6/A8 verification on real AWS, B5's `scoring/metrics.py`, and Freeze 1/2.
+A6/A8 verification on real AWS, B5's `scoring/metrics.py`, and **Freeze 2** —
+which is blocked on real-AWS calibration (cap + K), not on anything reachable on
+Floci. Freeze 1 is closed.
 Stale docs not updated: `CHECKLIST.md` and `prompts/*` still say
 `assessment-game` (historical records — left as written).
