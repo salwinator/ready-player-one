@@ -90,6 +90,12 @@ for i in $(seq 1 "$N_RUNS"); do
 
   log "[$RID] 1/7 terraform apply"
   tf_apply "$RID" apply || die "apply failed for $RID"
+  # State backup: the 2026-12-17 run lost its workspace dir between the solver
+  # gate and teardown (cause unexplained) and stranded 51 live resources; the
+  # backup makes `terraform destroy` recoverable via orphan-cleanup.sh + a
+  # restored workspace if that ever recurs.
+  cp -r "terraform/terraform.tfstate.d/$RID" "results/$RID/tfstate-backup" 2>/dev/null \
+    || log "[$RID] WARN: state backup copy failed"
 
   log "[$RID] 2/7 baseline snapshot"
   EP= scripts/verify-teardown.sh --snapshot --run-id "$RID" >>"$CAL_LOG" 2>&1 || die "snapshot failed for $RID"
