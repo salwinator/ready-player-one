@@ -27,6 +27,7 @@ module "slot" {
   ops_init_key     = var.ops_init_key
   enable_worker    = var.enable_worker
   use_latest_al2023 = var.use_latest_al2023
+  enable_vpc        = var.enable_vpc
 }
 
 variable "run_id" {
@@ -42,6 +43,12 @@ variable "enable_worker" {
 
 variable "use_latest_al2023" {
   description = "Resolve the pinned AL2023 AMI via data source (real AWS); false on Floci keeps the placeholder."
+  type        = bool
+  default     = false
+}
+
+variable "enable_vpc" {
+  description = "Place the worker and Lambdas in the no-egress VPC (PORT-PLAN Phase 2); false keeps the default VPC."
   type        = bool
   default     = false
 }

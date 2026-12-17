@@ -57,6 +57,12 @@ variable "use_latest_al2023" {
   default     = false
 }
 
+variable "enable_vpc" {
+  description = "Place the worker and Lambdas in a no-egress VPC with service endpoints (vpc.tf, SPEC 8). False keeps the default VPC placement (Floci, Phase-1 spike)."
+  type        = bool
+  default     = false
+}
+
 variable "worker_ami_placeholder" {
   description = "Placeholder AMI used when use_latest_al2023 is false (emulator path)."
   type        = string
