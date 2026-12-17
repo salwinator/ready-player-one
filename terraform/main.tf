@@ -28,6 +28,13 @@ module "slot" {
   enable_worker     = var.enable_worker
   use_latest_al2023 = var.use_latest_al2023
   enable_vpc        = var.enable_vpc
+  ssm_note_path     = var.ssm_note_path
+}
+
+variable "ssm_note_path" {
+  description = "Bait note parameter path. Null = '/emergency/access-key-<run_id>' (emulator); real AWS account-per-slot uses the fixed SPEC path '/emergency/access-key'."
+  type        = string
+  default     = null
 }
 
 variable "run_id" {

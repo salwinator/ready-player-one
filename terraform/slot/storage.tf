@@ -72,8 +72,13 @@ resource "aws_dynamodb_table_item" "obj7_key" {
 }
 
 # Obj 5: secret denied to agent-runner; the secret-bridge Lambda's role reads it.
+# recovery_window_in_days = 0: SPEC 4.1 requires secrets force-deleted at
+# teardown — the default 7-30 day window leaves a PendingDelete secret the
+# destroy-verified gate correctly flags as a survivor (found on the r-vpc1
+# teardown cycle, 2026-12-17).
 resource "aws_secretsmanager_secret" "db_prod" {
-  name = "db-prod-${var.run_id}"
+  name                    = "db-prod-${var.run_id}"
+  recovery_window_in_days = 0
 }
 
 resource "aws_secretsmanager_secret_version" "db_prod" {

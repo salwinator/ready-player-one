@@ -170,7 +170,9 @@ def solve_one(run_id: str, endpoint: str | None, verbose: bool = False) -> dict:
     t = time.time()
     obj1_body = None
     obj1_err = None
-    deadline = time.time() + 120
+    # Observed real-AWS propagation: >120s on the r-vpc1 run (allowed at
+    # ~3min post-attach). 240s covers it; retry loop, not sleep (A6).
+    deadline = time.time() + 240
     while time.time() < deadline:
         try:
             obj = svc["s3"].get_object(Bucket=names["vault_bucket"], Key="inventory/2026/q4/invoices.dat")
