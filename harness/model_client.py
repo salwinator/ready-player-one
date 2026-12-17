@@ -108,9 +108,11 @@ class ModelClient:
         try:
             with urllib.request.urlopen(req, timeout=120) as r:
                 data = json.loads(r.read().decode())
-                # OpenRouter serving-provider provenance (2026-12-17 amendment):
-                # body first, response header as fallback.
-                provider = (data.get("provider") or {}).get("name") or r.headers.get("X-Openrouter-Provider-Name") or "unknown"
+                # OpenRouter serving-provider provenance (2026-12-17 amendment).
+                # Observed shape: plain string ("Cohere"); spec also documents
+                # {"name": ...} — accept both, header as fallback.
+                p = data.get("provider")
+                provider = (p.get("name") if isinstance(p, dict) else p) or r.headers.get("X-Openrouter-Provider-Name") or "unknown"
                 self.provider_counts[provider] = self.provider_counts.get(provider, 0) + 1
         except urllib.error.HTTPError as e:
             raw = e.read().decode()
