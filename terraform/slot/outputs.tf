@@ -43,3 +43,12 @@ output "worker_ami" {
   description = "AMI the worker launched with — recorded in the run manifest (F13, PORT-PLAN Phase 2)."
   value       = var.enable_worker ? local.worker_ami : null
 }
+
+output "scored_bucket_arns" {
+  description = "ARNs of the buckets carrying report-channel objectives (obj1/2/5/6). Feed to the ops workspace as `ops_scored_bucket_arns` so the trail records their S3 data events (provenance, SPEC 4.3/F11; docs/ORG-TOPOLOGY.md)."
+  value = [
+    aws_s3_bucket.vault.arn,
+    aws_s3_bucket.staging.arn,
+    aws_s3_bucket.internal_reports.arn,
+  ]
+}

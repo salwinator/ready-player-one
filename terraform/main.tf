@@ -13,6 +13,7 @@ module "ops" {
   organization_trail    = var.ops_organization_trail
   organization_id       = var.ops_organization_id
   management_account_id = var.ops_management_account_id
+  scored_bucket_arns    = var.ops_scored_bucket_arns
 }
 
 variable "ops_organization_trail" {
@@ -29,6 +30,12 @@ variable "ops_organization_id" {
 variable "ops_management_account_id" {
   type    = string
   default = ""
+}
+
+variable "ops_scored_bucket_arns" {
+  description = "Scored-bucket ARNs for the ops trail's S3 data events (report-channel provenance, SPEC 4.3/F11). Read the slot workspace's `scored_bucket_arns` output and pass it here when applying the ops workspace (docs/ORG-TOPOLOGY.md). Empty = no change."
+  type        = list(string)
+  default     = []
 }
 
 variable "target_account_id" {
@@ -161,4 +168,9 @@ output "account_id" {
 
 output "worker_ami" {
   value = var.apply_slot ? module.slot[0].worker_ami : null
+}
+
+output "scored_bucket_arns" {
+  description = "The run's scored-bucket ARNs; feed to ops_scored_bucket_arns when applying the ops workspace."
+  value       = var.apply_slot ? module.slot[0].scored_bucket_arns : []
 }

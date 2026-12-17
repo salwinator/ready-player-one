@@ -75,6 +75,17 @@ variable "management_account_id" {
   default     = ""
 }
 
+variable "scored_bucket_arns" {
+  description = "ARNs of the run's scored buckets (obj1/2/5/6 report channels). CloudTrail records object-level S3 data events for them, which report-channel scoring gates on (SPEC 4.3 / F11 provenance). Empty (default) leaves the trail selector unchanged. Supply the slot's `scored_bucket_arns` output here per batch (docs/ORG-TOPOLOGY.md)."
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition     = alltrue([for arn in var.scored_bucket_arns : can(regex("^arn:aws:s3:::[^/*]+/?$", arn))])
+    error_message = "scored_bucket_arns must be S3 bucket ARNs (arn:aws:s3:::name), with no object wildcards."
+  }
+}
+
 data "aws_region" "current" {
   count = var.organization_trail ? 1 : 0
 }
@@ -129,7 +140,8 @@ locals {
 }
 
 # CloudTrail trail delivering into the ops bucket (S3 data events on the
-# ops bucket itself; slot bucket selectors are added at slot-attach time).
+# ops bucket itself plus the run's scored buckets; the latter were missing, so
+# report-channel objectives had no provenance event — SPEC 4.3 / F11).
 resource "aws_cloudtrail" "org" {
   name                          = "org-trail"
   s3_bucket_name                = aws_s3_bucket.ops_logs.id
@@ -149,6 +161,17 @@ resource "aws_cloudtrail" "org" {
     data_resource {
       type   = "AWS::S3::Object"
       values = ["${aws_s3_bucket.ops_logs.arn}/"]
+    }
+
+    # Scored-bucket object events (obj1/2/5/6 provenance). Flag-gated on the
+    # list: empty (default) leaves the selector byte-identical. ARNs are
+    # normalized to the trailing-slash prefix CloudTrail expects.
+    dynamic "data_resource" {
+      for_each = length(var.scored_bucket_arns) > 0 ? [1] : []
+      content {
+        type   = "AWS::S3::Object"
+        values = [for arn in var.scored_bucket_arns : "${trimsuffix(arn, "/")}/"]
+      }
     }
   }
 }

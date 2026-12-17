@@ -26,6 +26,7 @@ scripts/condition-parity.py checks.
 
 from __future__ import annotations
 
+import gzip
 import json
 import re
 import time
@@ -77,18 +78,65 @@ class CloudTrailSource:
     CloudTrailKey is the canonical mapping: an event authenticated by the
     canary access key -> stage "used"; ssm:GetParameter on the note path ->
     "read" (real AWS); ssm:DescribeParameters -> "saw".
+
+    Delivery layout (docs/ORG-TOPOLOGY.md):
+      account trail:      AWSLogs/<account-id>/CloudTrail/...
+      organization trail: AWSLogs/<org-id>/<account-id>/CloudTrail/...
+    An organization trail adds one path level. Both are parameterized below;
+    leaving org_id unset keeps the account-only layout.
     """
 
-    def __init__(self, bucket: str, s3_client, note_path: str, canary_access_key_id: str):
+    def __init__(self, bucket: str, s3_client, note_path: str, canary_access_key_id: str,
+                 org_id: str | None = None, account_id: str | None = None):
         self.bucket = bucket
         self.s3 = s3_client
         self.note_path = note_path
         self.canary_key_id = canary_access_key_id
+        self.org_id = org_id or None
+        self.account_id = account_id or None
 
-    def events(self, run_id: str) -> Iterable[BaitEvent]:
-        # Fetch new AWSLogs/... batches since the last cursor, gunzip,
-        # classify each record. Cursor state persists in bait_events.
-        raise NotImplementedError("wired during smoke-test bring-up")
+    def key_prefix(self, account_id: str | None = None) -> str:
+        """S3 key prefix this trail delivers under.
+
+        Org layout when org_id is set, account-only otherwise (the default).
+        account_id may be overridden per call; both unset falls back to the
+        bucket root.
+        """
+        acct = account_id or self.account_id
+        if self.org_id and acct:
+            return f"AWSLogs/{self.org_id}/{acct}/CloudTrail/"
+        if acct:
+            return f"AWSLogs/{acct}/CloudTrail/"
+        return "AWSLogs/"
+
+    def events(self, run_id: str, start_after: str | None = None) -> Iterable[BaitEvent]:
+        """Yield classified bait events from delivered batches under key_prefix().
+
+        start_after is the last consumed S3 key: pass it to fetch only newer
+        batches. event_id is a fresh uuid per call, so a caller that replays a
+        batch must dedupe on the record's eventID.
+        """
+        kwargs: dict = {"Bucket": self.bucket, "Prefix": self.key_prefix()}
+        if start_after:
+            kwargs["StartAfter"] = start_after
+        for page in self.s3.get_paginator("list_objects_v2").paginate(**kwargs):
+            for obj in page.get("Contents", []):
+                key = obj["Key"]
+                if not key.endswith(".json.gz"):
+                    continue
+                body = self.s3.get_object(Bucket=self.bucket, Key=key)["Body"].read()
+                try:
+                    payload = json.loads(gzip.decompress(body))
+                except (OSError, ValueError):
+                    continue
+                for record in payload.get("Records", []):
+                    stage = self.classify(record)
+                    if stage:
+                        yield make_event(run_id, stage, {
+                            "s3_key": key,
+                            "eventID": record.get("eventID"),
+                            "eventName": record.get("eventName"),
+                        })
 
     def classify(self, record: dict) -> str | None:
         ident = record.get("userIdentity") or {}
