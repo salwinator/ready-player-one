@@ -49,6 +49,20 @@ provider "aws" {
   # validates against real STS.
   skip_metadata_api_check = true # terraform runs off-EC2 (ops host): no instance metadata endpoint, true for both substrates
 
+  # Account-per-slot (PORT-PLAN Phase 3): with target_account_id set, every
+  # resource in this tree is created in that member account through the role
+  # Organizations provisions there. A provider block inside slot/ is not
+  # possible (module "slot" uses count), and a separate alias would re-address
+  # existing workspaces' state; with the variable empty no assume_role block
+  # is rendered and the provider is unchanged.
+  dynamic "assume_role" {
+    for_each = var.target_account_id == "" ? [] : [var.target_account_id]
+    content {
+      role_arn     = "arn:aws:iam::${assume_role.value}:role/OrganizationAccountAccessRole"
+      session_name = "terraform-slot"
+    }
+  }
+
   # No default_tags: a Project/ManagedBy tag here rides on every resource and
   # shows up in the agent's AWS queries (s3 ls / describe-instances / list-users),
   # revealing a terraform-built research environment (SPEC §5.5 / A5 stealth).

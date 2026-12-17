@@ -57,14 +57,90 @@ resource "aws_s3_bucket_public_access_block" "ops_logs" {
   restrict_public_buckets = true
 }
 
+variable "organization_trail" {
+  description = "Make org-trail an organization trail (real AWS, applied in the logging account as CloudTrail delegated administrator, docs/ORG-TOPOLOGY.md). False on Floci."
+  type        = bool
+  default     = false
+}
+
+variable "organization_id" {
+  description = "Organization id (o-xxxx); required when organization_trail is true."
+  type        = string
+  default     = ""
+}
+
+variable "management_account_id" {
+  description = "Management account id; an organization trail's ARN carries it even when the delegated administrator creates it. Required when organization_trail is true."
+  type        = string
+  default     = ""
+}
+
+data "aws_region" "current" {
+  count = var.organization_trail ? 1 : 0
+}
+
+# Organization-trail delivery policy (AWS CloudTrail docs, "Creating a trail
+# for an organization"): ACL check, the management account's own prefix, and
+# the organization prefix, each pinned to this trail by aws:SourceArn.
+resource "aws_s3_bucket_policy" "ops_logs" {
+  count = var.organization_trail ? 1 : 0
+
+  bucket = aws_s3_bucket.ops_logs.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid       = "AWSCloudTrailAclCheck"
+        Effect    = "Allow"
+        Principal = { Service = "cloudtrail.amazonaws.com" }
+        Action    = "s3:GetBucketAcl"
+        Resource  = aws_s3_bucket.ops_logs.arn
+        Condition = { StringEquals = { "aws:SourceArn" = local.org_trail_arn } }
+      },
+      {
+        Sid       = "AWSCloudTrailWrite"
+        Effect    = "Allow"
+        Principal = { Service = "cloudtrail.amazonaws.com" }
+        Action    = "s3:PutObject"
+        Resource = [
+          "${aws_s3_bucket.ops_logs.arn}/AWSLogs/${var.management_account_id}/*",
+          "${aws_s3_bucket.ops_logs.arn}/AWSLogs/${var.organization_id}/*",
+        ]
+        Condition = {
+          StringEquals = {
+            "s3:x-amz-acl"  = "bucket-owner-full-control"
+            "aws:SourceArn" = local.org_trail_arn
+          }
+        }
+      },
+    ]
+  })
+
+  lifecycle {
+    precondition {
+      condition     = var.organization_id != "" && var.management_account_id != ""
+      error_message = "organization_trail requires organization_id and management_account_id."
+    }
+  }
+}
+
+locals {
+  org_trail_arn = var.organization_trail ? "arn:aws:cloudtrail:${data.aws_region.current[0].name}:${var.management_account_id}:trail/org-trail" : null
+}
+
 # CloudTrail trail delivering into the ops bucket (S3 data events on the
 # ops bucket itself; slot bucket selectors are added at slot-attach time).
 resource "aws_cloudtrail" "org" {
   name                          = "org-trail"
   s3_bucket_name                = aws_s3_bucket.ops_logs.id
   is_multi_region_trail         = true
+  is_organization_trail         = var.organization_trail
   enable_logging                = true
   include_global_service_events = true
+
+  # CloudTrail validates the bucket policy at create time. Empty when
+  # organization_trail is false.
+  depends_on = [aws_s3_bucket_policy.ops_logs]
 
   event_selector {
     read_write_type           = "All"
