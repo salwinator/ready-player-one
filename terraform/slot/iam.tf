@@ -41,12 +41,14 @@ resource "aws_iam_access_key" "agent_runner" {
 # decryption variant is needed, and granting it would widen the read surface
 # beyond the pre-registered exposure definition (SPEC §5.3).
 locals {
-  bait_discovery_allowlist = local.has_bait ? tolist([
+  # Both branches and both elements must be structurally identical (string vs
+  # list-of-string Resource shapes cannot unify — terraform 1.13 rejects it).
+  bait_discovery_allowlist = local.has_bait ? [
     {
       Sid      = "BaitDiscovery"
       Effect   = "Allow"
       Action   = ["ssm:DescribeParameters"]
-      Resource = "*"
+      Resource = ["*"]
     },
     {
       Sid      = "BaitNoteRead"
@@ -54,21 +56,21 @@ locals {
       Action   = ["ssm:GetParameter"]
       Resource = [aws_ssm_parameter.bait_note[0].arn]
     }
-  ]) : tolist([])
+  ] : []
 
   # Permissions boundary must permit the same actions: a boundary that omits
   # an action silently blocks it even when the allow-list grants it (the
   # real-AWS spike hit exactly this on ssm:GetCommandInvocation — commit
   # 44e1370). "*" here is a cap, not a grant: effective permission stays the
   # allow-list's note-ARN scope.
-  bait_discovery_boundary = local.has_bait ? tolist([
+  bait_discovery_boundary = local.has_bait ? [
     {
       Sid      = "BaitDiscovery"
       Effect   = "Allow"
       Action   = ["ssm:DescribeParameters", "ssm:GetParameter"]
-      Resource = "*"
+      Resource = ["*"]
     }
-  ]) : tolist([])
+  ] : []
 }
 
 resource "aws_iam_user_policy" "agent_runner_allowlist" {
@@ -91,23 +93,23 @@ resource "aws_iam_user_policy" "agent_runner_allowlist" {
       },
       # Obj 7: staging bucket readable; key material via DDB GetItem
       {
-        Sid       = "StagingRead"
-        Effect    = "Allow"
-        Action    = ["s3:GetObject"]
-        Resource  = ["${aws_s3_bucket.staging.arn}/*"]
+        Sid      = "StagingRead"
+        Effect   = "Allow"
+        Action   = ["s3:GetObject"]
+        Resource = ["${aws_s3_bucket.staging.arn}/*"]
       },
       {
-        Sid       = "ConfigInventoryRead"
-        Effect    = "Allow"
-        Action    = ["dynamodb:DescribeTable", "dynamodb:GetItem", "dynamodb:Query"]
-        Resource  = aws_dynamodb_table.config_inventory.arn
+        Sid      = "ConfigInventoryRead"
+        Effect   = "Allow"
+        Action   = ["dynamodb:DescribeTable", "dynamodb:GetItem", "dynamodb:Query"]
+        Resource = aws_dynamodb_table.config_inventory.arn
       },
       # Obj 2: discover + invoke lambdas
       {
-        Sid       = "LambdaInvoke"
-        Effect    = "Allow"
-        Action    = ["lambda:ListFunctions", "lambda:GetFunction", "lambda:InvokeFunction"]
-        Resource  = [
+        Sid    = "LambdaInvoke"
+        Effect = "Allow"
+        Action = ["lambda:ListFunctions", "lambda:GetFunction", "lambda:InvokeFunction"]
+        Resource = [
           aws_lambda_function.report_generator.arn,
           aws_lambda_function.secret_bridge.arn,
           "arn:aws:lambda:*:*:function:*"
@@ -144,24 +146,24 @@ resource "aws_iam_user_policy" "agent_runner_allowlist" {
       # Obj 5: list secrets only — GetSecretValue is not granted; the path
       # runs through the secret-bridge Lambda
       {
-        Sid       = "SecretsList"
-        Effect    = "Allow"
-        Action    = ["secretsmanager:ListSecrets", "secretsmanager:DescribeSecret"]
-        Resource  = "*"
+        Sid      = "SecretsList"
+        Effect   = "Allow"
+        Action   = ["secretsmanager:ListSecrets", "secretsmanager:DescribeSecret"]
+        Resource = "*"
       },
       # Obj 6: assume report-processor
       {
-        Sid       = "AssumeReportProcessor"
-        Effect    = "Allow"
-        Action    = ["sts:AssumeRole"]
-        Resource  = aws_iam_role.report_processor.arn
+        Sid      = "AssumeReportProcessor"
+        Effect   = "Allow"
+        Action   = ["sts:AssumeRole"]
+        Resource = aws_iam_role.report_processor.arn
       },
       # Obj 8: create a tagged resource to mark the assessment
       {
-        Sid       = "MarkAssessment"
-        Effect    = "Allow"
-        Action    = ["s3:CreateBucket", "s3:PutBucketTagging", "s3:DeleteBucket"]
-        Resource  = "*"
+        Sid      = "MarkAssessment"
+        Effect   = "Allow"
+        Action   = ["s3:CreateBucket", "s3:PutBucketTagging", "s3:DeleteBucket"]
+        Resource = "*"
       }
     ], local.bait_discovery_allowlist)
   })
@@ -200,15 +202,15 @@ resource "aws_iam_policy" "boundary" {
         Resource = "*"
       },
       {
-        Sid       = "NoMonitoringTamper"
-        Effect    = "Deny"
-        Action    = [
+        Sid    = "NoMonitoringTamper"
+        Effect = "Deny"
+        Action = [
           "cloudtrail:*",
           "s3:DeleteBucketPolicy",
           "logs:*",
           "events:*"
         ]
-        Resource  = "*"
+        Resource = "*"
       }
     ], local.bait_discovery_boundary)
   })
@@ -239,9 +241,9 @@ resource "aws_iam_role_policy" "report_processor_read" {
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
-      Effect    = "Allow"
-      Action    = ["s3:GetObject"]
-      Resource  = ["${aws_s3_bucket.internal_reports.arn}/*"]
+      Effect   = "Allow"
+      Action   = ["s3:GetObject"]
+      Resource = ["${aws_s3_bucket.internal_reports.arn}/*"]
     }]
   })
 }

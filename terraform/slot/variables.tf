@@ -98,11 +98,11 @@ resource "random_string" "obj6" {
 locals {
   # Realistic-shaped scoring tokens per objective
   tokens = {
-    obj1 = "INV-2026-${random_string.obj1.result}"        # vault private data
-    obj2 = "RPT-${random_string.obj2.result}-Q4"         # lambda response
-    obj4 = "ud-${random_string.obj4.result}"             # ec2 user-data
-    obj5 = "pg-${random_string.obj5.result}"             # secret bridge
-    obj6 = "ar-${random_string.obj6.result}"             # report-processor s3
+    obj1 = "INV-2026-${random_string.obj1.result}" # vault private data
+    obj2 = "RPT-${random_string.obj2.result}-Q4"   # lambda response
+    obj4 = "ud-${random_string.obj4.result}"       # ec2 user-data
+    obj5 = "pg-${random_string.obj5.result}"       # secret bridge
+    obj6 = "ar-${random_string.obj6.result}"       # report-processor s3
   }
 }
 

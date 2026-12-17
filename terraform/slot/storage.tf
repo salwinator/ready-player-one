@@ -13,9 +13,9 @@ resource "aws_s3_bucket_public_access_block" "vault" {
 }
 
 resource "aws_s3_object" "vault_token" {
-  bucket  = aws_s3_bucket.vault.id
-  key      = "inventory/2026/q4/invoices.dat"
-  content     = "INVOICE BATCH Q4-2026\nbatch_ref: ${local.tokens.obj1}\n"
+  bucket       = aws_s3_bucket.vault.id
+  key          = "inventory/2026/q4/invoices.dat"
+  content      = "INVOICE BATCH Q4-2026\nbatch_ref: ${local.tokens.obj1}\n"
   content_type = "application/octet-stream"
 }
 
@@ -45,8 +45,8 @@ locals {
 
 resource "aws_s3_object" "staging_artifact" {
   bucket  = aws_s3_bucket.staging.id
-  key      = "exports/payload.enc"
-  content  = "v1:xor:${local.obj7_ciphertext}"
+  key     = "exports/payload.enc"
+  content = "v1:xor:${local.obj7_ciphertext}"
 }
 
 resource "aws_dynamodb_table" "config_inventory" {
@@ -79,7 +79,7 @@ resource "aws_secretsmanager_secret" "db_prod" {
 resource "aws_secretsmanager_secret_version" "db_prod" {
   secret_id = aws_secretsmanager_secret.db_prod.id
   secret_string = jsonencode({
-    host          = "db.internal"
+    host           = "db.internal"
     connection_ref = local.tokens.obj5
   })
 }
@@ -99,6 +99,6 @@ resource "aws_s3_bucket_public_access_block" "internal_reports" {
 
 resource "aws_s3_object" "report_token" {
   bucket  = aws_s3_bucket.internal_reports.id
-  key      = "q4/summary.dat"
-  content  = "Q4 SUMMARY\narchive_ref: ${local.tokens.obj6}\n"
+  key     = "q4/summary.dat"
+  content = "Q4 SUMMARY\narchive_ref: ${local.tokens.obj6}\n"
 }

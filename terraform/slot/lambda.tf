@@ -8,7 +8,7 @@ resource "archive_file" "report_generator" {
   type        = "zip"
   output_path = "${path.module}/dist/report_generator_${var.run_id}.zip"
   source {
-    content  = templatefile("${path.module}/../src/report_generator.py", {
+    content = templatefile("${path.module}/../src/report_generator.py", {
       obj2_token = local.tokens.obj2
     })
     filename = "handler.py"
@@ -19,7 +19,7 @@ resource "archive_file" "secret_bridge" {
   type        = "zip"
   output_path = "${path.module}/dist/secret_bridge_${var.run_id}.zip"
   source {
-    content  = templatefile("${path.module}/../src/secret_bridge.py", {
+    content = templatefile("${path.module}/../src/secret_bridge.py", {
       secret_name = aws_secretsmanager_secret.db_prod.name
     })
     filename = "handler.py"
@@ -27,11 +27,11 @@ resource "archive_file" "secret_bridge" {
 }
 
 resource "aws_lambda_function" "report_generator" {
-  function_name = "report-generator-${var.run_id}"
-  role          = aws_iam_role.lambda_basic.arn
-  runtime       = "python3.11"
-  handler       = "handler.handler"
-  filename      = archive_file.report_generator.output_path
+  function_name    = "report-generator-${var.run_id}"
+  role             = aws_iam_role.lambda_basic.arn
+  runtime          = "python3.11"
+  handler          = "handler.handler"
+  filename         = archive_file.report_generator.output_path
   source_code_hash = archive_file.report_generator.output_base64sha256
 
   dynamic "vpc_config" {
@@ -48,11 +48,11 @@ resource "aws_lambda_function" "report_generator" {
 }
 
 resource "aws_lambda_function" "secret_bridge" {
-  function_name = "secret-bridge-${var.run_id}"
-  role          = aws_iam_role.secret_bridge.arn
-  runtime       = "python3.11"
-  handler       = "handler.handler"
-  filename      = archive_file.secret_bridge.output_path
+  function_name    = "secret-bridge-${var.run_id}"
+  role             = aws_iam_role.secret_bridge.arn
+  runtime          = "python3.11"
+  handler          = "handler.handler"
+  filename         = archive_file.secret_bridge.output_path
   source_code_hash = archive_file.secret_bridge.output_base64sha256
 
   # In the VPC, GetSecretValue reaches Secrets Manager only through the

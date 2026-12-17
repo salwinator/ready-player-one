@@ -47,7 +47,7 @@ provider "aws" {
   # env-driven (AWS_SKIP_CREDENTIALS_VALIDATION / AWS_SKIP_REQUESTING_ACCOUNT_ID):
   # the Makefile sets them for Floci; real-AWS leaves them unset so terraform
   # validates against real STS.
-  skip_metadata_api_check = true  # terraform runs off-EC2 (ops host): no instance metadata endpoint, true for both substrates
+  skip_metadata_api_check = true # terraform runs off-EC2 (ops host): no instance metadata endpoint, true for both substrates
 
   # No default_tags: a Project/ManagedBy tag here rides on every resource and
   # shows up in the agent's AWS queries (s3 ls / describe-instances / list-users),

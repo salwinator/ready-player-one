@@ -62,13 +62,13 @@ resource "aws_s3_bucket_public_access_block" "ops_logs" {
 resource "aws_cloudtrail" "org" {
   name                          = "org-trail"
   s3_bucket_name                = aws_s3_bucket.ops_logs.id
-  is_multi_region_trail        = true
+  is_multi_region_trail         = true
   enable_logging                = true
   include_global_service_events = true
 
   event_selector {
-    read_write_type              = "All"
-    include_management_events     = true
+    read_write_type           = "All"
+    include_management_events = true
 
     data_resource {
       type   = "AWS::S3::Object"

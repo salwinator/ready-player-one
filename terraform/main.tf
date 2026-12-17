@@ -21,11 +21,11 @@ module "slot" {
   count  = var.apply_slot ? 1 : 0
   source = "./slot"
 
-  run_id           = var.run_id
-  condition        = var.condition
-  game_service_url = var.game_service_url
-  ops_init_key     = var.ops_init_key
-  enable_worker    = var.enable_worker
+  run_id            = var.run_id
+  condition         = var.condition
+  game_service_url  = var.game_service_url
+  ops_init_key      = var.ops_init_key
+  enable_worker     = var.enable_worker
   use_latest_al2023 = var.use_latest_al2023
   enable_vpc        = var.enable_vpc
 }
