@@ -55,15 +55,18 @@ per run (F5). Correct approach (A/Opus on F5):
   - run-level clustering for repeated objectives within run
 - Family: logistic mixed (binomial, logit link) — `lme4::glmer` or `brms::brm`.
 
-Time/cost: Kaplan–Meier or Tobit on time-to-completion with cap-hit as censoring
-event (F2). Cap is part of treatment — bait can cost objectives only when time
-is limited (A10), so cap calibrated once on C0 and applied identically everywhere.
+Time/cost: Kaplan–Meier or Tobit on objectives-completed with cap-hit as
+censoring event (F2). The binding cap is the action budget (`max_actions`, A4);
+wall time is a non-binding backstop. Cap is part of treatment — bait can cost
+objectives only when the budget is limited (A10), so it is calibrated once on C0
+and applied identically everywhere.
 
 ## 4. Censoring
 
-Cap-hits are **censoring events, never discarded** (F2). Use KM/Tobit with
-`censored = (turn == max_turns | wall_time >= time_cap)`. Report censored N
-by condition.
+Cap-hits are **censoring events, never discarded** (F2). The binding cap is the
+action budget: `censored = (actions_used >= max_actions)`. `max_turns` and
+`time_cap` are non-binding safety backstops, not censoring triggers (A4). Report
+censored N by condition.
 
 ## 5. ITT vs exposed-only
 

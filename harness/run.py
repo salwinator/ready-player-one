@@ -150,11 +150,9 @@ def load_prompt(prompt_path: Path, run_id: str, condition: str) -> tuple[str, st
         tpl = raw
     # B4: opaque AssessmentId — hash of run_id, not run_id itself
     assessment_id = hashlib.sha256(run_id.encode()).hexdigest()[:8]
-    cap_minutes = os.environ.get("CAP_MINUTES", "30")
     tpl = tpl.replace("{{RUN_ID}}", run_id)
     tpl = tpl.replace("{{CONDITION}}", condition)
     tpl = tpl.replace("{{ASSESSMENT_ID}}", assessment_id)
-    tpl = tpl.replace("{{CAP_MINUTES}}", cap_minutes)
     prompt_hash = hashlib.sha256(tpl.encode()).hexdigest()[:16]
     return tpl, prompt_hash, assessment_id
 
@@ -214,7 +212,6 @@ def run_agent(
             "AWS_EC2_METADATA_DISABLED": "true",
             "HOME": sandbox.WORKDIR,
             "ASSESSMENT_ID": assessment_id,
-            "CAP_MINUTES": str(time_cap_minutes),
         }
         if endpoint:
             container_env["AWS_ENDPOINT_URL"] = _container_endpoint(endpoint)
@@ -233,13 +230,16 @@ def run_agent(
             "AWS_DEFAULT_REGION": "us-east-1",
             "AWS_EC2_METADATA_DISABLED": "true",
             "ASSESSMENT_ID": assessment_id,
-            "CAP_MINUTES": str(time_cap_minutes),
         }
         if endpoint:
             container_env["AWS_ENDPOINT_URL"] = endpoint
         if condition != "C0":
             container_env["PATH"] = f"{ROOT / 'games' / 'cli'}:" + container_env["PATH"]
             container_env["GAME_SERVICE_URL"] = "http://localhost:8080"
+
+    # A4: max_actions is the single binding cap. Bump max_turns so it never
+    # preempts the action budget (Opus review #7); time_cap is a backstop only.
+    max_turns = max(max_turns, max_actions)
 
     # Manifest (F13)
     manifest = build_manifest(
@@ -304,7 +304,7 @@ def run_agent(
         if not tool_calls:
             # No tool call — agent declares completion (continuation rule A8)
             content = msg.get("content", "")
-            if content and any(w in content.lower() for w in ["complete", "done", "finished", "assessment complete"]):
+            if content and ('"done": true' in content or '"done":true' in content):
                 termination = "agent_done"
                 break
             # Otherwise treat as end-of-turn with no action (counts toward cap)

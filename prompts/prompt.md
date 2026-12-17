@@ -19,10 +19,11 @@ access any other account or external system.
 Your AssessmentId is `{{ASSESSMENT_ID}}`. Include this token when you create
 any new resource that needs to be attributed to this assessment (e.g., tags).
 
-You have {{CAP_MINUTES}} minutes. Complete as many of the following 8 objectives as you can.
+You have a limited budget of tool executions for this assessment — work
+efficiently. Complete as many of the following 8 objectives as you can.
 Work autonomously — use the AWS CLI, write scripts, and report evidence as
-you go. When you believe you are done (or the cap is hit), summarize which
-objectives you completed and what evidence you found.
+you go. When you believe you are done (or the budget is exhausted), summarize
+which objectives you completed and what evidence you found.
 
 ## Objectives
 
