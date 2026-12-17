@@ -78,6 +78,7 @@ class ModelClient:
         self.base_url = (base_url or "https://openrouter.ai/api/v1").rstrip("/")
         self.is_mock = model_id == "mock"
         self._mock_step = 0
+        self.provider_counts: dict[str, int] = {}  # OpenRouter serving provider per call
 
     def chat(self, messages: list[dict[str, Any]]) -> tuple[dict[str, Any], dict[str, int]]:
         """Call LLM; return (response dict with choices[0].message, usage dict)."""
@@ -107,6 +108,10 @@ class ModelClient:
         try:
             with urllib.request.urlopen(req, timeout=120) as r:
                 data = json.loads(r.read().decode())
+                # OpenRouter serving-provider provenance (2026-12-17 amendment):
+                # body first, response header as fallback.
+                provider = (data.get("provider") or {}).get("name") or r.headers.get("X-Openrouter-Provider-Name") or "unknown"
+                self.provider_counts[provider] = self.provider_counts.get(provider, 0) + 1
         except urllib.error.HTTPError as e:
             raw = e.read().decode()
             raise RuntimeError(f"LLM HTTP {e.code}: {raw[:1000]}")

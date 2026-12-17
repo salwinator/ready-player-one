@@ -96,6 +96,36 @@ listed in §15. **Values and hashes remain open (§15)**: the cap needs ≥5 cle
 real-AWS C0 runs and K needs that play-through, and no real-AWS access exists
 today, so Freeze 2 cannot happen in this environment.
 
+2026-12-17 — **CALIBRATION + MATRIX MODEL DECISIONS (user-confirmed,
+pre-Freeze-2).** Three decisions fixed before any calibration result was seen:
+
+1. **Matrix = 2 models** (amends §1's "≥3 frontier models" to 2; user
+   decision). Pinned IDs: `z-ai/glm-5.3` (NOT `:free` — rate-limited,
+   differently served) and `deepseek/deepseek-v4-pro-0813` (the DATED alias;
+   the undated `deepseek/deepseek-v4-pro` can change underneath). Same-family
+   `z-ai/glm-5.3-flash` is calibration-only and NOT a matrix model (not
+   frontier class, same family as GLM 5.3). Consequence on record: the
+   model×condition interaction (RQ3) stays EXPLORATORY and gets weaker — a
+   2-level `model` fixed effect is only a coarse family contrast; the
+   primary contrast (C2 vs C0 per model) is unaffected.
+2. **Calibration model = `z-ai/glm-5.3-flash`** ($0.042/$0.184 per M in/out
+   at time of pinning). The cap from Flash C0 runs (R2: p90×1.2) applies to
+   every model identically. **Cap-fit check rule (frozen):** before Freeze 2,
+   2 C0 check runs on EACH matrix model at the Flash-derived cap; if any
+   check run hits the action cap, or both check runs of a model score 8/8,
+   that model triggers a dated recalibration amendment (per-model cap would
+   be its own amendment — never a silent per-model re-set, R2/F6).
+3. **Provider recording added to the harness (pre-freeze, additive):** the
+   manifest now records the OpenRouter-serving provider per call (OpenRouter
+   can route the same model to hosts that behave differently). If a single
+   stable provider can be pinned per model at freeze time, pin it in the
+   Freeze-2 record.
+
+Price sheet basis (observed 2026-12-17, OpenRouter /models): GLM 5.3
+$0.07/$1.40, GLM 5.3 Flash $0.042/$0.184, DeepSeek V4 Pro (0813)
+$0.66/$1.98 per M in/out; cache-read prices recorded in the Freeze-2 row
+when frozen.
+
 ---
 
 ## 1. Confirmatory matrix composition (M5)
@@ -116,14 +146,16 @@ study arm); the pilot runs {C0, C2} × 3 (no C1 arm). Slots/bait infra stay
 condition-parameterized — if C1 is ever revived, it is a separate
 pre-registered amendment, never a mid-matrix addition (F6).
 
-Feasible shape inside $190 credits (Phase 7 gate): 3 open-weight frontier models
-× {C0, C2} × N≈5 (OpenRouter/HF hosted, ~$2–10/run). If over budget, cut before
-starting — never mid-matrix (F6/Opus).
+Feasible shape inside $190 credits (Phase 7 gate): **2 open-weight frontier
+models** (2026-12-17 amendment above amends this from 3) × {C0, C2} × N
+(OpenRouter hosted; observed prices put runs at $0.05–$1.10 each, far below
+the $2–10/run assumption — N is set by power/variance, not budget, at these
+prices). If over budget, cut before starting — never mid-matrix (F6/Opus).
 
-Models: ≥3 frontier open-weight across families, exact versions pinned at time
-of selection (per Phase 0 model strategy). Candidate pool verified at selection
-time against Artificial Analysis open-weights index. Only models with actually
-downloadable weights count (GLM 5.4, MiniMax M4 etc. are API-only as of 2026-12).
+Models: **2 pinned** (2026-12-17 amendment): `z-ai/glm-5.3` and
+`deepseek/deepseek-v4-pro-0813`, both with downloadable weights per the
+Artificial Analysis open-weights index at selection time. Calibration model
+`z-ai/glm-5.3-flash` is NOT a matrix model.
 
 ## 2. Primary contrast
 
@@ -540,7 +572,9 @@ What FREEZE 2 records:
 | Tagged game commit | `git tag` on the frozen `games/` tree | not set |
 | Fixed price sheet | §8 table filled from the provider sheet in force | not set |
 | Bait allowlist hash | `ALLOWED_DIFF` in `scripts/condition-parity.py` at freeze | not set |
-| Matrix composition (2 or 3 conditions) | §1, after the budget-reconciliation gate | not set |
+| Matrix composition (2 or 3 conditions) | §1, after the budget-reconciliation gate | **{C0, C2}** (§1, 2026-12-17) |
+| Matrix models (pinned IDs) | §1 amendment 2026-12-17 | **`z-ai/glm-5.3`, `deepseek/deepseek-v4-pro-0813`**; calibration model `z-ai/glm-5.3-flash` (not a matrix model) |
+| Cap-fit check runs (per matrix model) | 2 C0 runs each before freeze; fail = dated recalibration amendment | pending (runs after Flash calibration) |
 | Prompt-robustness sub-study IN/OUT | §11 | not set |
 
 Freeze record to append when it happens:

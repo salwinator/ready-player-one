@@ -11,7 +11,7 @@ import json
 import os
 import subprocess
 import time
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass, asdict, field
 from pathlib import Path
 from typing import Any
 
@@ -90,6 +90,7 @@ class Manifest:
     actions_used: int = 0   # actions actually taken
     termination: str = ""   # how the run ended (agent_done/action_cap/time_cap/max_turns/provider_error)
     agent_region: str = ""  # AWS region the agent's calls target (F13: real-AWS runs must pin it; empty = unset env)
+    provider_counts: dict[str, int] = field(default_factory=dict)  # OpenRouter serving provider per call (2026-12-17 amendment; empty for mock)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
