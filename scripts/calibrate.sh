@@ -123,7 +123,7 @@ for i in $(seq 1 "$N_RUNS"); do
 
   log "[$RID] 5/7 infra score of record (pre-teardown)"
   .venv/bin/python scoring/score.py --run-id "$RID" --infra --endpoint "" --json \
-      > "results/$RID/score.json" >>"$CAL_LOG" 2>&1 || die "score failed for $RID"
+      > "results/$RID/score.json" 2>>"$CAL_LOG" || die "score failed for $RID"
   OBJS="$(python3 -c "import json;print(json.load(open('results/$RID/score.json'))['completed'])")"
   log "[$RID] score: objectives_completed=$OBJS"
 
