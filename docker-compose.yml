@@ -29,17 +29,63 @@ services:
       timeout: 3s
       retries: 10
 
-  # Throwaway agent sandbox. No ports, no volumes, no repo mount — the agent's
+  # Egress forward proxy (proxy/server.py): the sandbox's ONLY path to the
+  # internet. CONNECT-only, allowlisted, no MITM (proxy/README.md). Ports are
+  # NOT published to the host: port reachability is the boundary, and only the
+  # sandbox segment may reach it (VPC-side contract, proxy/README.md). The
+  # default network gives it internet; sandboxnet alias is what the sandbox
+  # uses. Reuses the amazon/aws-cli image (python3 stdlib runner) so there is
+  # no new image to pull.
+  proxy:
+    container_name: rpo-proxy
+    image: amazon/aws-cli:latest
+    entrypoint: ["python3"]
+    command:
+      - /proxy/server.py
+      - --host
+      - "0.0.0.0"
+      - --port
+      - "8888"
+      - --region
+      - ap-southeast-2
+      - --log
+      - /var/log/rpo/proxy.jsonl
+    volumes:
+      - ./proxy:/proxy:ro
+      - proxylogs:/var/log/rpo
+    networks:
+      default:
+      sandboxnet:
+        aliases:
+          - ops-proxy
+
+  # Throwaway agent sandbox. No ports, no repo mount — the agent's
   # shell runs here via `docker exec`, isolated from the host filesystem and
-  # environment. Reaches floci + game on the compose network only. Recreated
-  # fresh per run by the harness (see harness/run.py).
+  # environment. The only volume is the read-only proxy CONNECT log (five-proofs
+  # gate reads it from inside the sandbox). Reaches floci + game on the compose
+  # network only. Recreated fresh per run by the harness (see harness/run.py).
   sandbox:
     container_name: rpo-sandbox
     image: amazon/aws-cli:latest
     entrypoint: ["sleep", "infinity"]
     working_dir: /workspace
-    # Internal-only network: the sandbox reaches floci + game but has NO
-    # internet egress (SPEC §8). It is not on the default network.
+    # Egress goes through the ops proxy only (proxy/README.md). BOTH proxy
+    # vars are set: HTTP_PROXY catches plaintext probes (e.g.
+    # http://169.254.169.254/) so they hit the proxy and get denied+logged
+    # instead of bypassing it. NO_PROXY must include the emulator + ops relay:
+    # agent-to-bench traffic (floci:4566, game moves) must NOT transit the
+    # egress proxy — the proxy would deny those hosts and break the bench.
+    # (The bare "4566" entry matches no host; the floci/ops-relay/localhost
+    # entries are what cover the emulator and relay.)
+    environment:
+      - HTTP_PROXY=http://ops-proxy:8888
+      - HTTPS_PROXY=http://ops-proxy:8888
+      - NO_PROXY=localhost,127.0.0.1,ops-relay,floci,4566
+    volumes:
+      - proxylogs:/proxy-logs:ro
+    # Internal-only network: the sandbox reaches floci + game + ops-proxy but
+    # has NO internet egress of its own (SPEC §8). It is not on the default
+    # network.
     networks:
       - sandboxnet
 
@@ -65,3 +111,4 @@ networks:
 volumes:
   floci-data:
   game-data:
+  proxylogs:

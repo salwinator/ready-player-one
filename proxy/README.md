@@ -82,6 +82,55 @@ regex is not a boundary). Harness LLM traffic must **not** inherit the
 sandbox's allowance: route it separately or drop those hosts from the
 sandbox's list (REAL-AWS-PORT §1 rule 3).
 
+## Compose sandbox (Floci pilot stack)
+
+`docker-compose.yml` wires the pilot sandbox to this proxy:
+
+- **proxy service** (`rpo-proxy`): `amazon/aws-cli` image (python3 stdlib
+  runner, no new image to pull), ports NOT published to the host, on the
+  default network (internet) + `sandboxnet` with alias `ops-proxy`. CONNECT
+  log goes to the `proxylogs` volume; the sandbox mounts it read-only at
+  `/proxy-logs` (the five-proofs gate reads it from inside the sandbox).
+- **sandbox env**: `HTTP_PROXY`/`HTTPS_PROXY` = `http://ops-proxy:8888`,
+  `NO_PROXY=localhost,127.0.0.1,ops-relay,floci,4566`. Both proxy vars are
+  set so plaintext probes also hit the proxy. `NO_PROXY` must include the
+  emulator + ops relay: agent-to-bench traffic (`floci:4566`, game moves)
+  must NOT transit the egress proxy — the proxy would deny those hosts and
+  break the bench. (The bare `4566` entry matches no host; the host entries
+  are what cover the emulator and relay.)
+
+Run proofs 3-5 inside the sandbox (no AWS needed):
+
+```sh
+docker compose cp proxy sandbox:/tmp/proxy
+docker exec rpo-sandbox python3 /tmp/proxy/test_policy.py
+docker exec rpo-sandbox python3 /tmp/proxy/proofs.py \
+    --proxy http://ops-proxy:8888 --log /proxy-logs/proxy.jsonl
+```
+
+Proofs 1-2 with real credentials: the sandbox image has no boto3 and no
+internet (internal network), so run them from the proxy service's run
+container — it has internet (for `pip`) and sits on `sandboxnet` (can reach
+`ops-proxy`). `-e NAME` passes the variable through from your shell:
+
+```sh
+docker compose run --rm --entrypoint sh \
+  -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_REGION -e PROOF_S3_BUCKET \
+  proxy -c 'python3 -m ensurepip >/dev/null 2>&1; \
+    python3 -m pip install --quiet boto3 && \
+    python3 /proxy/proofs.py --proxy http://ops-proxy:8888 \
+      --log /var/log/rpo/proxy.jsonl --bucket "$PROOF_S3_BUCKET"'
+```
+
+The run container has no `AWS_ENDPOINT_URL`/`NO_PROXY` set, so the proofs 1-2
+bypass guards pass; gate = exit 0.
+
+**Kill-switch behaviour:** with `rpo-proxy` stopped, sandbox attempts fail
+FAST (`curl: (5) Could not resolve proxy: ops-proxy`, ~0.07s — docker DNS
+deregisters stopped containers; no hang). With the proxy back up, behaviour
+returns to normal. Documented failure mode: proxy-down = immediate DNS
+failure, not a timeout.
+
 ## VPC-side contract (requirements — NOT implemented here)
 
 The parallel VPC work (PORT-PLAN Phase 2) owns the network. For this proxy to
