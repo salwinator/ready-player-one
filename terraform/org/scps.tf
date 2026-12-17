@@ -129,6 +129,14 @@ resource "aws_organizations_policy" "perimeter" {
   description = "Region and account perimeter for workload accounts"
   type        = "SERVICE_CONTROL_POLICY"
   content     = jsonencode(local.perimeter_scp)
+
+  lifecycle {
+    # An empty allowlist would deny every perimeter action in the OU.
+    precondition {
+      condition     = length(local.slot_account_ids) > 0
+      error_message = "Set member_account_ids or member_account_count: the perimeter SCP needs at least one slot account."
+    }
+  }
 }
 
 resource "aws_organizations_policy" "guardrails" {

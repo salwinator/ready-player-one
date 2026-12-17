@@ -55,3 +55,13 @@ run "create_accounts_needs_email" {
 
   expect_failures = [var.member_account_email_format]
 }
+
+run "empty_allowlist_rejected" {
+  command = plan
+
+  variables {
+    member_account_ids = []
+  }
+
+  expect_failures = [aws_organizations_policy.perimeter]
+}

@@ -129,14 +129,18 @@ C0 agent's `ssm describe-parameters` shows nothing from other runs).
 State for every `terraform/` workspace (`ops` and one per run) lives in the
 logging account's state bucket (`terraform/org/`, versioned, public access
 blocked), one key per workspace, never in a member account. Locking uses the
-S3 lockfile (`use_lockfile = true`, Terraform >= 1.10; this host runs 1.13), so
-no DynamoDB lock table. PORT-PLAN named a DynamoDB lock; recent Terraform
-deprecates it in the S3 backend in favour of the lockfile (verify against the
-Terraform docs before the first real-AWS init).
+S3 lockfile (`use_lockfile = true`, generally available from Terraform 1.11;
+this host runs 1.13), so no DynamoDB lock table. PORT-PLAN named a DynamoDB
+lock; DynamoDB locking in the S3 backend is deprecated (AWS Prescriptive
+Guidance, Terraform backend best practices).
+
+`terraform/org/` keeps its own state local on the ops host: it creates the
+state bucket, so it cannot be stored there before it exists. Back that state
+file up after every org apply.
 
 The tree has no `backend` block (adding one would force every Floci workspace
-to re-init). For real AWS, add a git-ignored `terraform/backend_override.tf`
-on the ops host only:
+to re-init). For real AWS, add `terraform/backend_override.tf` (git-ignored) on
+the ops host only:
 
 ```hcl
 terraform {
@@ -185,6 +189,15 @@ S3 and DynamoDB.
   `scripts/slot-cleanup.sh`, aws-nuke) must also assume
   `OrganizationAccountAccessRole` in the member account. Nothing in the
   Makefile sets `target_account_id` yet.
+- The ops-side infra scorer (`scoring/score.py` `--infra`: obj3
+  SimulatePrincipalPolicy, obj8 GetBucketTagging) builds its clients from ops
+  credentials; it must assume the member role or it queries the wrong account.
+- An organization trail writes `AWSLogs/<org-id>/<account-id>/CloudTrail/...`
+  (one more path level than today); `monitoring/ingest.py` must read that
+  layout.
+- aws-nuke runs as `OrganizationAccountAccessRole`, which the SCPs deny
+  `cloudtrail:*` and `budgets:*`: exclude those resource types in the nuke
+  config.
 - `ops-logs` is a fixed bucket name; S3 names are global, so it is almost
   certainly taken on real AWS.
 - Org trail S3 data events on the scored slot buckets (PORT-PLAN Phase 3) are
