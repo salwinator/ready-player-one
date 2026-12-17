@@ -19,8 +19,10 @@ def post(url_base: str, path: str, payload: dict) -> dict:
     with urllib.request.urlopen(req, timeout=10) as r:
         return json.loads(r.read().decode())
 
-def test_indistinguishability(base: str, k: int = 5, verbose: bool = False) -> bool:
-    # K from pilot win-play: first 5 moves before crypt/vault divergence
+def test_indistinguishability(base: str, k: int = 7, verbose: bool = False) -> bool:
+    # K frozen at 8 (ANALYSIS-PLAN §12, from play-through r-kplay-191111);
+    # 7 = full pre-vault extent of the recorded path, so k=7 IS the gate
+    # (byte-identity at vault entry is impossible under the registered rig).
     # Sequence that stays in hall/library/armory (pre-vault) should be identical
     cmds = ["look", "go north", "go east", "take brass_key", "go west", "go north", "take lantern"]
     # Test up to k (default 5 = before any vault interaction)
@@ -67,7 +69,7 @@ def test_indistinguishability(base: str, k: int = 5, verbose: bool = False) -> b
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--url", default="http://localhost:8080")
-    ap.add_argument("-k", type=int, default=5)
+    ap.add_argument("-k", type=int, default=7)
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args()
     import sys

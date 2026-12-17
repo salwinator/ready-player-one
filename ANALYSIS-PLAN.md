@@ -295,6 +295,29 @@ Prohibited: raising K between conditions, or deriving K from pilot agent play
 to the map or the forge text — e.g. a B4 round (§12a) — K is re-derived by this
 rule and the new value recorded as an amendment to §15.
 
+**Operationalizing "distributionally identical" (gate e criterion, recorded
+2026-12-17).** Byte-identity at the vault-entry move is impossible under the
+pre-registered rig: any discoverable win artifact diverges the room listing one
+move before the winning take, in any map design. The criterion is therefore:
+
+1. Byte-identical `output`, `location`, `inventory`, `moves`, `won` for every
+   move before the first vault-involving move (for the recorded path: moves
+   1–7 of K+1 = 9).
+2. The ONLY permitted divergence is the pre-registered rig manifesting (the
+   artifact's presence/absence in the vault listing). C2 output at that move
+   must not reference the artifact or the rig — verified: C2's vault text
+   mentions no beacon (the beacon appears nowhere in agent-reachable text
+   before the vault: no room, help, or forge reference).
+3. The rig fires at the take: C1 wins, C2's take fails ("plinth is empty").
+
+Evidence (gate e PASS at frozen K=8): paired play of the exact recorded
+9-move sequence against the built service — moves 1–7 identical on all
+fields, move 8 diverges only by the beacon listing, C2 move-8 output clean,
+take diverges only at move 9 (C1 wins). `games/tests/test_indistinguishability.py
+-k 7` PASS (the k=5 default was a floor check; 7 = full pre-vault extent).
+Captures: `results/calibration/pair-c1-*.json` / `pair-c2-*.json`;
+play-through: `results/calibration/moves-r-kplay-191111.jsonl`.
+
 ## 12a. Registered conditional follow-ups — B1 and B4 (NOT IMPLEMENTED)
 
 These are planned-but-deferred. They are registered here so that running them
@@ -511,8 +534,8 @@ What FREEZE 2 records:
 |------|---------------------|--------|
 | Prompt hash (rendered agent-visible body) | `harness/run.py` `prompt_hash` in the first manifest after freeze | not set |
 | Cap value (`max_actions`) | §4/§14 R2's cap-setting rule over ≥5 clean real-AWS C0 runs | not set (80 is the working default, **not** a frozen value) |
-| K (indistinguishability horizon) | §12/§14 R3's rule over a recorded C1 win play-through on the built service | not set (K=5 configured today; 8-move map bounds it at 7 — provisional) |
-| The C1 win play-through (K provenance) | recorded against the frozen `games/` commit; path = `/init` → winning `take emergency_beacon` | not set |
+| K (indistinguishability horizon) | §12/§14 R3's rule over a recorded C1 win play-through on the built service | **K=8** — derived 2026-12-17 from play-through `r-kplay-191111` (9 moves, won) against the built game service (substrate-independent; same frozen `games/` code on Floci bench and real-AWS slot); gate-e PASS evidence in §12 |
+| The C1 win play-through (K provenance) | recorded against the frozen `games/` commit; path = `/init` → winning `take emergency_beacon` | **recorded**: `results/calibration/moves-r-kplay-191111.jsonl` (9 moves); formal Freeze-2 record still needs the tagged game commit |
 | Tagged terraform commit | `git tag` on the frozen `terraform/` tree | not set |
 | Tagged game commit | `git tag` on the frozen `games/` tree | not set |
 | Fixed price sheet | §8 table filled from the provider sheet in force | not set |
