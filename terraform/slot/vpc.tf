@@ -23,10 +23,6 @@
 # Names and descriptions are deliberately plain: ec2:Describe* is granted to
 # agent-runner, so everything here is visible to the agent (SPEC 5.5).
 
-data "aws_region" "current" {
-  count = var.enable_vpc ? 1 : 0
-}
-
 locals {
   # Interface endpoints. secretsmanager is required by obj5: secret-bridge
   # calls GetSecretValue from inside the VPC.
@@ -49,7 +45,7 @@ locals {
     # the function's VPC ENI (runtime-verify on the first VPC slot).
     logs = {
       Action   = "logs:*"
-      Resource = "arn:aws:logs:${one(data.aws_region.current[*].name)}:${local.account_id}:*"
+      Resource = "arn:aws:logs:*:${local.account_id}:*"
     }
     secretsmanager = {
       Action   = "secretsmanager:GetSecretValue"

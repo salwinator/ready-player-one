@@ -61,9 +61,9 @@ aws --endpoint-url http://localhost:4566 s3 ls   # with AWS_ACCESS_KEY_ID=test
 
 `terraform/slot/vpc.tf` is gated by `enable_vpc` (default `false`). Floci runs
 keep the flag off, so none of these resources are created on the emulator and
-the Floci path is unchanged. Validation so far is `terraform validate` +
-`terraform fmt -check slot/vpc.tf` only: no plan or apply has run against Floci
-or real AWS.
+the Floci path is unchanged. Validation so far is `terraform validate` plus
+`terraform test` (`terraform/tests/vpc.tftest.hcl`: plans with flag off and on
+against a mock provider). No plan or apply has run against Floci or real AWS.
 
 | Resource / behaviour | Floci | Real AWS |
 |---|---|---|
