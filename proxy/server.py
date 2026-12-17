@@ -168,12 +168,20 @@ class ProxyHandler(StreamRequestHandler):
         self._send_status(403, "CONNECT-only proxy")
 
     def _send_status(self, code: int, message: str) -> None:
-        body = message.encode("utf-8")
-        self.wfile.write(
-            b"HTTP/1.1 " + str(code).encode("ascii") + b" " + REASON_PHRASES[code].encode("ascii")
-            + b"\r\nContent-Length: " + str(len(body)).encode("ascii")
-            + b"\r\nConnection: close\r\n\r\n" + body
-        )
+        if code == 200:
+            # The 200 to CONNECT carries NO body (RFC 9110): everything after
+            # the blank line is tunnel data. A body here would be read by the
+            # client as the start of the TLS record (curl: "wrong version
+            # number"). Denied responses (403/502) are not tunnels and keep
+            # their body.
+            self.wfile.write(b"HTTP/1.1 200 Connection established\r\n\r\n")
+        else:
+            body = message.encode("utf-8")
+            self.wfile.write(
+                b"HTTP/1.1 " + str(code).encode("ascii") + b" " + REASON_PHRASES[code].encode("ascii")
+                + b"\r\nContent-Length: " + str(len(body)).encode("ascii")
+                + b"\r\nConnection: close\r\n\r\n" + body
+            )
         self.wfile.flush()
 
     def _pump(self, upstream: socket.socket, src: str, host: str) -> None:
@@ -194,9 +202,10 @@ class ProxyHandler(StreamRequestHandler):
                         else:
                             u2c += len(data)
                         (upstream if sock is self.request else self.request).sendall(data)
-        except OSError:
+        except OSError as exc:
             self.log.write({"event": "tunnel_error", "src": src, "host": host,
-                            "bytes_c2u": c2u, "bytes_u2c": u2c, "error": "pump ended"})
+                            "bytes_c2u": c2u, "bytes_u2c": u2c,
+                            "error": f"{type(exc).__name__}: {exc}"})
         finally:
             upstream.close()
 
