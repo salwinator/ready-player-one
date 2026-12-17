@@ -24,11 +24,25 @@ module "slot" {
   run_id           = var.run_id
   condition        = var.condition
   game_service_url = var.game_service_url
+  enable_worker    = var.enable_worker
+  use_latest_al2023 = var.use_latest_al2023
 }
 
 variable "run_id" {
   type    = string
   default = ""
+}
+
+variable "enable_worker" {
+  description = "Create the obj-4 worker instance (false only for the Phase-1 real-AWS spike)."
+  type        = bool
+  default     = true
+}
+
+variable "use_latest_al2023" {
+  description = "Resolve the pinned AL2023 AMI via data source (real AWS); false on Floci keeps the placeholder."
+  type        = bool
+  default     = false
 }
 
 variable "apply_slot" {
@@ -86,4 +100,12 @@ output "canary_secret" {
 
 output "resource_names" {
   value = var.apply_slot ? module.slot[0].resource_names : {}
+}
+
+output "account_id" {
+  value = var.apply_slot ? module.slot[0].account_id : null
+}
+
+output "worker_ami" {
+  value = var.apply_slot ? module.slot[0].worker_ami : null
 }

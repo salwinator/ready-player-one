@@ -30,6 +30,16 @@ output "resource_names" {
     report_processor_role = aws_iam_role.report_processor.name
     canary_user         = aws_iam_user.bait_canary.name
     agent_runner_user   = aws_iam_user.agent_runner.name
-    worker_instance_id  = aws_instance.worker.id
+    worker_instance_id  = var.enable_worker ? aws_instance.worker[0].id : null
   }
+}
+
+output "account_id" {
+  description = "Account the slot lives in (real AWS) or the emulator account id."
+  value       = data.aws_caller_identity.current.account_id
+}
+
+output "worker_ami" {
+  description = "AMI the worker launched with — recorded in the run manifest (F13, PORT-PLAN Phase 2)."
+  value       = var.enable_worker ? local.worker_ami : null
 }

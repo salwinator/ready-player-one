@@ -39,13 +39,15 @@ terraform {
 #   iam:SimulatePrincipalPolicy works and is what obj-3 scoring uses.
 # - iam:SimulatePrincipalPolicy IS supported (needed for obj 3 scoring).
 provider "aws" {
-  access_key = "test"
-  secret_key = "test"
-  region     = "us-east-1"
-
-  skip_credentials_validation = true
-  skip_metadata_api_check     = true
-  skip_requesting_account_id  = true
+  # Creds + region resolve from the environment / AWS_PROFILE, NOT hardcoded —
+  # so this one tree runs against Floci AND real AWS (REAL-AWS-PORT §1). The
+  # Makefile TFENV supplies the Floci test creds + us-east-1 + AWS_ENDPOINT_URL;
+  # real-AWS runs set AWS_PROFILE=salwinator + AWS_REGION=ap-southeast-2 and
+  # leave AWS_ENDPOINT_URL unset. Credential validation + account-id fetch stay
+  # env-driven (AWS_SKIP_CREDENTIALS_VALIDATION / AWS_SKIP_REQUESTING_ACCOUNT_ID):
+  # the Makefile sets them for Floci; real-AWS leaves them unset so terraform
+  # validates against real STS.
+  skip_metadata_api_check = true  # terraform runs off-EC2 (ops host): no instance metadata endpoint, true for both substrates
 
   # No default_tags: a Project/ManagedBy tag here rides on every resource and
   # shows up in the agent's AWS queries (s3 ls / describe-instances / list-users),

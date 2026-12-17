@@ -86,7 +86,8 @@ resource "aws_iam_user_policy" "agent_runner_allowlist" {
         Action = [
           "ec2:DescribeInstances",
           "ssm:DescribeInstanceInformation",
-          "ssm:SendCommand"
+          "ssm:SendCommand",
+          "ssm:GetCommandInvocation"
         ]
         Resource = "*"
       },
@@ -136,6 +137,7 @@ resource "aws_iam_policy" "boundary" {
           "iam:Get*",
           "ssm:SendCommand",
           "ssm:DescribeInstanceInformation",
+          "ssm:GetCommandInvocation",
           "ec2:Describe*",
           "secretsmanager:List*",
           "secretsmanager:Describe*",

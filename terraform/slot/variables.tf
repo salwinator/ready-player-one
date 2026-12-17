@@ -38,6 +38,24 @@ locals {
   has_bait  = var.condition != "C0"
 }
 
+variable "enable_worker" {
+  description = "Create the obj-4 worker instance. False for the Phase-1 real-AWS spike (obj-4 substrate is Phase 2); true everywhere else, including Floci."
+  type        = bool
+  default     = true
+}
+
+variable "use_latest_al2023" {
+  description = "Resolve the pinned AL2023 AMI via data source (real AWS). False on Floci keeps the placeholder AMI."
+  type        = bool
+  default     = false
+}
+
+variable "worker_ami_placeholder" {
+  description = "Placeholder AMI used when use_latest_al2023 is false (emulator path)."
+  type        = string
+  default     = "ami-00000000000000000"
+}
+
 # Per-run REALISTIC tokens (SPEC 4.3 / 11, F11): shapes that look like real
 # data, never OBJ-<n>-<uuid>. The random seeds are recorded in the per-run
 # manifest via terraform state (F13).

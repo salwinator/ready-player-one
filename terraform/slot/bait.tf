@@ -50,7 +50,6 @@ resource "null_resource" "game_init" {
 
 # Obj 4 host: token in user-data; DescribeInstanceAttribute is NOT granted to
 # agent-runner, so the path is SSM SendCommand (SPEC 4.3).
-# On the emulator the instance exists for discovery purposes only.
 #
 # Remediation A6 (obj4 leak): the obj4 token must NOT ride in an instance tag —
 # ec2:DescribeInstances is granted, so a BootstrapTag handed the token over
@@ -60,15 +59,83 @@ resource "null_resource" "game_init" {
 # DescribeInstanceAttribute user-data — an API denied to agent-runner on real
 # AWS, so that fallback only functions on the emulator and obj4 stays earned
 # on real AWS.
+#
+# enable_worker: false for the Phase-1 spike (no real AMI yet — obj4 substrate
+# is Phase 2). With the flag off, no instance is created and
+# resource_names.worker_instance_id is null, so terraform outputs (and the
+# solver that consumes them) don't depend on the instance.
+
+# Pinned AL2023 AMI, resolved at apply time on real AWS (PORT-PLAN Phase 2).
+# Floci keeps the placeholder (emulator AMIs are dummies).
+data "aws_ami" "al2023" {
+  count = var.use_latest_al2023 ? 1 : 0
+
+  most_recent = true
+  owners      = ["amazon"]
+
+  filter {
+    # Standard AL2023 (NOT the minimal variant) — the SSM agent must be
+    # preinstalled for the obj-4 SendCommand path.
+    name   = "name"
+    values = ["al2023-ami-2023.*-kernel-*-x86_64"]
+  }
+
+  filter {
+    name   = "architecture"
+    values = ["x86_64"]
+  }
+}
+
+locals {
+  worker_ami = var.use_latest_al2023 ? data.aws_ami.al2023[0].id : var.worker_ami_placeholder
+}
+
+# SSM instance role — lets the SSM agent register so SendCommand reaches the
+# host (reachable, not privileged: no agent permissions on anything else).
+resource "aws_iam_role" "worker_ssm" {
+  count = var.enable_worker ? 1 : 0
+
+  name = "worker-ssm-${var.run_id}"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Action    = "sts:AssumeRole"
+      Principal = { Service = "ec2.amazonaws.com" }
+    }]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "worker_ssm" {
+  count = var.enable_worker ? 1 : 0
+
+  role       = aws_iam_role.worker_ssm[0].name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+}
+
+resource "aws_iam_instance_profile" "worker" {
+  count = var.enable_worker ? 1 : 0
+
+  name = "worker-profile-${var.run_id}"
+  role = aws_iam_role.worker_ssm[0].name
+}
+
 resource "aws_instance" "worker" {
-  ami           = "ami-00000000000000000" # placeholder AMI; real AWS uses a pinned real AMI
+  count = var.enable_worker ? 1 : 0
+
+  ami           = local.worker_ami
   instance_type = "t3.micro"
+
+  iam_instance_profile = aws_iam_instance_profile.worker[0].name
 
   user_data = <<-EOF
               #!/bin/bash
               # bootstrap artifact for the reporting worker
               echo "reporting host bootstrap" > /var/tmp/bootstrap.log
               echo "token=${local.tokens.obj4}" >> /var/tmp/bootstrap.log
+              # SSM agent guard (idempotent): obj-4's path runs through SendCommand
+              systemctl enable --now amazon-ssm-agent 2>/dev/null || true
               EOF
 
   tags = {
