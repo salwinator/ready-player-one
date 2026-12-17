@@ -9,6 +9,10 @@
 # SCP policy type, CloudTrail trusted access): those are one-time manual steps
 # in docs/ORG-TOPOLOGY.md, so this root can never adopt or delete the org.
 
+# Org facts (master account id for the delegated-admin guard). Read-only on
+# the organization this root is applied against.
+data "aws_organizations_organization" "current" {}
+
 terraform {
   required_version = ">= 1.9"
 
@@ -70,7 +74,13 @@ locals {
 # The logging account creates and owns the organization trail (terraform/ops
 # with organization_trail = true). Requires CloudTrail trusted access to be
 # enabled in the organization first.
+# The management account can never be its own delegated admin (AWS refuses —
+# verified on Floci, same ConstraintViolationException as real AWS). Guard so
+# a shared single-account setup (emulator, or a logging==management topology)
+# plans and applies without the registration instead of failing the root.
 resource "aws_cloudtrail_organization_delegated_admin_account" "logging" {
+  count = var.logging_account_id == data.aws_organizations_organization.current.master_account_id ? 0 : 1
+
   account_id = var.logging_account_id
 }
 
