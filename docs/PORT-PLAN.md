@@ -40,9 +40,31 @@ Phase 1/2 spike results (2026-12-17, account 208340743892, ap-southeast-2, slot 
 - **Egress proxy:** forward proxy on the ops host; allowlist `<svc>.ap-southeast-2.amazonaws.com` (+ global iam/sts); CONNECT-only TLS passthrough (no MITM — an agent that finds a proxy CA notices); deny `169.254.169.254` + openrouter/huggingface; log every CONNECT. Five proofs: sts works, s3 works, example.com fails *identically in every condition*, metadata fails, log shows the host.
 - **Gate:** solver 8/8 on real AWS (obj4 now passes) + the five egress proofs.
 
-## Phase 3 — Organizations + account-per-slot (~2–3 days)
+## Phase 3 — Organizations + account-per-slot — **DROPPED (2026-12-17, user decision)**
 
-⛔ **COST GATE (2026-12-17, verified against aws.amazon.com/free/terms verbatim):**
+The management account 331195025445 is unreachable (root sign-in fails —
+passwordless org-created account / root-email conflict; password-reset
+attempts failed), so org administration is impossible. Replacement plan:
+1. **Sequential matrix on 208340743892** — no parallel slots; the
+   destroy-verified gate between runs (destroy + verify clean) IS the
+   isolation mechanism.
+2. **Self-account CloudTrail trail** (pre-Freeze requirement, replaces the
+   org trail): S3 delivery + S3 data events on scored buckets + bucket
+   policy denying deletion — restores the durable provenance the bait
+   `used` stage and report-channel scoring depend on (verified: the account
+   has NO trail today; only 7-day-searchable Event history).
+3. Isolation is PROCEDURAL, not structural: permissions boundary (proven on
+   real AWS), no-egress VPC, per-run workspaces, teardown gate, trail.
+   REPORT.md limitations must state this divergence.
+4. Free Plan credits question moot — no org enrollment; credits keep working.
+
+Loose ends on record: (a) rpo-org-admin IAM user exists with
+AdministratorAccess — ops admin, clean up at study end; (b) the account
+remains a member of org o-jdv57qffja whose master is uncontrolled — low
+risk, note in REPORT.md; (c) serialized matrix grows wall-clock — the
+budget gate accounts for it.
+
+~~Original Phase 3 (superseded)~~ ⛔ **COST GATE (2026-12-17, verified against aws.amazon.com/free/terms verbatim):**
 this account is on the **AWS Free Plan**; *"If you are using an AWS Free Plan
 account and enroll in AWS Organizations, your account will be upgraded to a
 Paid Plan account, and you will no longer be able to use or earn credits
