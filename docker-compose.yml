@@ -11,6 +11,9 @@ services:
       # Ops-only key gating /moves* and /state* (agents never see it). Sourced
       # from the gitignored .env so it is not committed.
       - GAME_OPS_KEY=${GAME_OPS_KEY}
+      # Ops-only key gating /init (empty = ungated). Set on real AWS so an agent
+      # cannot reset its own move log over the internal ops-relay alias.
+      - GAME_INIT_KEY=${GAME_INIT_KEY}
     networks:
       default:
         aliases:

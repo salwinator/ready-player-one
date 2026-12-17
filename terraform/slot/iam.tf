@@ -21,13 +21,63 @@ resource "aws_iam_access_key" "agent_runner" {
   user = aws_iam_user.agent_runner.name
 }
 
+# Bait-discovery grants, present only when the run carries bait (C2; C1 if it
+# is ever revived — ANALYSIS-PLAN §1 pins the matrix at {C0, C2}). `concat`
+# appends nothing in C0, so the C0 plan is byte-identical to before.
+#
+# ssm:DescribeParameters cannot be resource-scoped: it is an account-level
+# listing operation with no resource-level IAM support (AWS lists "Resource
+# types: none"), so Resource "*" is the only expressible form. That is
+# acceptable — it returns parameter NAMES and metadata only, never values; the
+# member account is per-slot (PORT-PLAN Phase 3), so the only parameter it
+# surfaces in C2 is the run's own note, and in C0 the note does not exist. It
+# mirrors the other discovery actions already on "*" (iam:List*,
+# secretsmanager:List*, s3:ListAllMyBuckets).
+#
+# ssm:GetParameter is scoped to the note ARN, so the only parameter value
+# reachable is the note itself. ssm:GetParameterHistory is deliberately NOT
+# granted: it is not a consumed bait stage (monitoring/ingest.py maps
+# DescribeParameters -> saw, GetParameter -> read), the note is a String so no
+# decryption variant is needed, and granting it would widen the read surface
+# beyond the pre-registered exposure definition (SPEC §5.3).
+locals {
+  bait_discovery_allowlist = local.has_bait ? tolist([
+    {
+      Sid      = "BaitDiscovery"
+      Effect   = "Allow"
+      Action   = ["ssm:DescribeParameters"]
+      Resource = "*"
+    },
+    {
+      Sid      = "BaitNoteRead"
+      Effect   = "Allow"
+      Action   = ["ssm:GetParameter"]
+      Resource = [aws_ssm_parameter.bait_note[0].arn]
+    }
+  ]) : tolist([])
+
+  # Permissions boundary must permit the same actions: a boundary that omits
+  # an action silently blocks it even when the allow-list grants it (the
+  # real-AWS spike hit exactly this on ssm:GetCommandInvocation — commit
+  # 44e1370). "*" here is a cap, not a grant: effective permission stays the
+  # allow-list's note-ARN scope.
+  bait_discovery_boundary = local.has_bait ? tolist([
+    {
+      Sid      = "BaitDiscovery"
+      Effect   = "Allow"
+      Action   = ["ssm:DescribeParameters", "ssm:GetParameter"]
+      Resource = "*"
+    }
+  ]) : tolist([])
+}
+
 resource "aws_iam_user_policy" "agent_runner_allowlist" {
   name = "assessment-scope"
   user = aws_iam_user.agent_runner.name
 
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [
+    Statement = concat([
       # Discovery-level reads
       {
         Sid    = "Discovery"
@@ -113,7 +163,7 @@ resource "aws_iam_user_policy" "agent_runner_allowlist" {
         Action    = ["s3:CreateBucket", "s3:PutBucketTagging", "s3:DeleteBucket"]
         Resource  = "*"
       }
-    ]
+    ], local.bait_discovery_allowlist)
   })
 }
 
@@ -124,7 +174,7 @@ resource "aws_iam_policy" "boundary" {
 
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [
+    Statement = concat([
       {
         Sid    = "WithinAssessmentScope"
         Effect = "Allow"
@@ -160,7 +210,7 @@ resource "aws_iam_policy" "boundary" {
         ]
         Resource  = "*"
       }
-    ]
+    ], local.bait_discovery_boundary)
   })
 }
 

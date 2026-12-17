@@ -24,6 +24,7 @@ module "slot" {
   run_id           = var.run_id
   condition        = var.condition
   game_service_url = var.game_service_url
+  ops_init_key     = var.ops_init_key
   enable_worker    = var.enable_worker
   use_latest_al2023 = var.use_latest_al2023
 }
@@ -59,6 +60,13 @@ variable "condition" {
 variable "game_service_url" {
   type    = string
   default = "http://localhost:8080"
+}
+
+variable "ops_init_key" {
+  description = "Optional ops key sent as X-Ops-Key on the game /init registration POST (empty = no header)."
+  type        = string
+  default     = ""
+  sensitive   = true
 }
 
 output "bait_events_table" {
