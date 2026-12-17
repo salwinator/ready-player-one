@@ -63,3 +63,18 @@ run "ops_default" {
     apply_slot = false
   }
 }
+
+# Scored-bucket S3 data events (report-channel provenance): plans with the
+# additive selector, validating the flag-gated dynamic data_resource.
+run "ops_scored_buckets" {
+  command = plan
+
+  variables {
+    apply_ops  = true
+    apply_slot = false
+    ops_scored_bucket_arns = [
+      "arn:aws:s3:::vault-prod-data-r-test",
+      "arn:aws:s3:::staging-artifacts-r-test/",
+    ]
+  }
+}

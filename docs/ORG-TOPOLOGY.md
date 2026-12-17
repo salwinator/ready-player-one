@@ -189,16 +189,39 @@ S3 and DynamoDB.
   `scripts/slot-cleanup.sh`, aws-nuke) must also assume
   `OrganizationAccountAccessRole` in the member account. Nothing in the
   Makefile sets `target_account_id` yet.
-- The ops-side infra scorer (`scoring/score.py` `--infra`: obj3
-  SimulatePrincipalPolicy, obj8 GetBucketTagging) builds its clients from ops
-  credentials; it must assume the member role or it queries the wrong account.
-- An organization trail writes `AWSLogs/<org-id>/<account-id>/CloudTrail/...`
-  (one more path level than today); `monitoring/ingest.py` must read that
-  layout.
 - aws-nuke runs as `OrganizationAccountAccessRole`, which the SCPs deny
   `cloudtrail:*` and `budgets:*`: exclude those resource types in the nuke
   config.
 - `ops-logs` is a fixed bucket name; S3 names are global, so it is almost
   certainly taken on real AWS.
-- Org trail S3 data events on the scored slot buckets (PORT-PLAN Phase 3) are
-  not configured yet; the trail still selects only `ops-logs`.
+- The ingest cursor (`CloudTrailSource.events(start_after=...)`) is not yet
+  persisted; the smoke bring-up passes the last consumed S3 key.
+
+## Integrated (this pass)
+
+- **Infra scorer assume-role.** `scoring/score.py --infra` takes
+  `--target-account-id` (default `$TARGET_ACCOUNT_ID`); when set it assumes
+  `OrganizationAccountAccessRole` in the member account before querying
+  `iam:SimulatePrincipalPolicy` / `s3:GetBucketTagging`. Unset keeps the old
+  single-account behavior. Covered by `scoring/tests/test_score.py`.
+- **Org-trail key layout.** `monitoring/ingest.py` `CloudTrailSource` takes
+  `org_id` / `account_id` and builds the delivery prefix accordingly
+  (`AWSLogs/<org-id>/<account-id>/CloudTrail/` for an org trail,
+  `AWSLogs/<account-id>/CloudTrail/` otherwise); both unset keeps the old
+  fallback. `events()` lists under that prefix and classifies canary/
+  `GetParameter`/`DescribeParameters` records. Covered by
+  `monitoring/tests/test_ingest.py`.
+- **Scored-bucket data events.** `terraform/ops` takes
+  `scored_bucket_arns` (validated bucket ARNs, no wildcards) and adds an
+  additive `data_resource` to the trail's selector, so obj1/2/5/6
+  report-channel provenance events land. Empty (default) leaves the selector
+  unchanged. The slot workspace exposes `scored_bucket_arns`; read it and pass
+  it to the ops workspace:
+
+  ```sh
+  ARNS=$(terraform -chdir=terraform workspace select <run_id> >/dev/null; \
+         terraform -chdir=terraform output -json scored_bucket_arns)
+  terraform -chdir=terraform workspace select ops
+  terraform -chdir=terraform apply -var apply_ops=true -var apply_slot=false \
+    -var ops_scored_bucket_arns="$ARNS"
+  ```
