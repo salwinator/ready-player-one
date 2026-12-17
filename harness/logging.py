@@ -22,6 +22,7 @@ class RunLogger:
         self._acting_s = 0.0
         self._provider_s = 0.0
         self._tool_calls = 0
+        self._logged_messages = 0
 
     def log_tool(self, tool: str, args: dict[str, Any], result: Any, duration_s: float, acting: bool = True) -> None:
         """Log one tool invocation (SPEC §6: every tool call)."""
@@ -46,11 +47,23 @@ class RunLogger:
             self._provider_s += duration_s
 
     def log_llm(self, messages: list[dict], response: dict, duration_s: float) -> None:
+        """Log one LLM exchange — only messages not logged by a previous call.
+
+        Remediation #3 (Opus review): logging the full message list every turn
+        re-embedded the system prompt in every _llm row, so transcript text
+        searches (obj8's AssessmentId, obj3/obj8 command words) passed on echoed
+        prompt content. The prompt now appears exactly once (first turn); later
+        turns record only the new messages (previous response + tool results)
+        and the new response. Tool results are already fully captured by
+        log_tool rows, so no debugging information is lost.
+        """
+        new_messages = messages[self._logged_messages:]
+        self._logged_messages = len(messages)
         row = {
             "ts": time.time(),
             "turn": self._turn,
             "tool": "_llm",
-            "messages": messages,
+            "new_messages": new_messages,
             "response": response,
             "duration_s": duration_s,
         }

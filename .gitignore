@@ -12,7 +12,7 @@ dist/
 results/
 .DS_Store
 .env
-/assessment-game
+/opsctl
 results/
 decoded_payload.txt
 decrypted_payload*

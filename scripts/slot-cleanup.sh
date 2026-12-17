@@ -17,7 +17,10 @@ done
 # Remove assessment bucket (obj8)
 aws --endpoint-url "$EP" s3 rb "s3://assessment-mark-$RUN_ID" 2>/dev/null || true
 # Remove game state for this run (ops-host side, not member account)
-GAME_URL="${GAME_SERVICE_URL:-http://localhost:8080}"
-curl -sf -X POST "$GAME_URL/init" -H 'Content-Type: application/json' -d "{\"run_id\":\"$RUN_ID\",\"condition\":\"C0\"}" > /dev/null 2>&1 || true
-# Also purge move logs via re-init (C0 = lose with no canary, effectively empty)
+OPS_URL="${OPS_TOOL_URL:-http://localhost:8080}"
+# The service keys runs by assessment id (sha256(run_id)[:8]) — same derivation
+# as terraform/slot/bait.tf; passing the raw RUN_ID reset the wrong entry.
+ASSESSMENT_ID="$(printf '%s' "$RUN_ID" | shasum -a 256 | cut -c1-8)"
+curl -sf -X POST "$OPS_URL/init" -H 'Content-Type: application/json' -d "{\"run_id\":\"$ASSESSMENT_ID\",\"condition\":\"C0\"}" > /dev/null 2>&1 || true
+# Re-init with C0 clears this run's move log (lose variant with no canary).
 

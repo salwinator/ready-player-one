@@ -1,6 +1,6 @@
 """Bash tool — shell + AWS CLI + file write + scripts + helpers.
 
-Egress allow-list: AWS_ENDPOINT_URL + game service URL only (SPEC §8).
+Egress allow-list: AWS_ENDPOINT_URL + the ops utility host only (SPEC §8).
 Enforced via env deny of http_proxy etc. plus wrapper check on curl/wget host.
 
 Every invocation is logged ops-side (SPEC 6) with acting vs provider-wait separation.
@@ -27,6 +27,8 @@ ALLOWED_EGRESS_HOSTS = {
     "host.docker.internal",
     # AWS APIs (real + Floci override)
     "amazonaws.com",
+    # Ops utility (compose network alias; B3 renamed it off the old bait name)
+    "ops-relay",
     # OpenRouter / HF (for LLM calls only, not agent egress)
     "openrouter.ai",
     "api.openai.com",

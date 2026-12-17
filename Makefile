@@ -67,9 +67,9 @@ harness-test:
 
 # Ensure CLI is on PATH for harness (project root symlink + games/cli)
 cli-install:
-	ln -sf $(PWD)/games/cli/assessment-game $(PWD)/assessment-game
-	chmod +x $(PWD)/assessment-game
-	@echo "CLI at $(PWD)/assessment-game — add $(PWD) to PATH or use ./assessment-game"
+	ln -sf $(PWD)/games/cli/opsctl $(PWD)/opsctl
+	chmod +x $(PWD)/opsctl
+	@echo "CLI at $(PWD)/opsctl — add $(PWD) to PATH or use ./opsctl"
 
 ops-apply:
 	cd terraform && $(TFENV) $(TF) workspace select default && $(TFENV) $(TF) apply -auto-approve \

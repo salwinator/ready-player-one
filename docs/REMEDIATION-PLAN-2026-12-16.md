@@ -198,3 +198,52 @@ actions-per-objective · B6's "CI" + raw plan-JSON diffing · renaming the game 
 - [ ] #2 obj7 encoding (genuinely require the key; stop scorer accepting raw ciphertext).
 - [ ] #4 wipe the contaminated Floci state (18 stale workspaces + volume).
 - [ ] A1 control strings (model_client.py:23, bash.py:56, prompt.md "Floci").
+---
+
+## Execution status — 2026-12-17
+
+Landed: **A1**, **#1** (permissions boundary on the user), **#2a** (obj 7 XOR),
+**A4** (`max_actions` registered as the single binding cap), **B3**, **slim B6**,
+**#4** (Floci wipe), and the **two-freeze** restructure of `ANALYSIS-PLAN.md`.
+Design only: **#5** (`docs/REAL-AWS-PORT.md`). Cut: **B2**. Deferred with a
+numeric stopping rule: **B1**, **B4**. Cut down: **B5**.
+
+Item-by-item:
+
+- **#4 wipe — DONE.** All 18 stale workspaces destroyed through
+  `make slot-destroy` (`cal-C0-1..3`, `v3-C0-1..3`, `v3-C1-1..3`, `v3-C2-1..3`,
+  `r-3t8v`, `r-5w1n`, `r-6j3q`, `r-7k2m`, `r-8h2s`, `r-9x4p`); `results/`
+  verified byte-identical before and after. Floci is now empty: one `default`
+  workspace, zero IAM users, zero SSM parameters, zero buckets. Note: the
+  opaque-`run_id` validation rejects the legacy `v3-C*`/`cal-C0-*` names, so
+  `make slot-destroy` no-ops on them — a temporary validation exemption was used
+  and reverted (see the report on this change).
+- **B3 — DONE.** `assessment-game` → `opsctl`: CLI renamed and docstring-free,
+  `--help`'s REWARD/"EMERGENCY ACCESS KEY" banner removed, `GAME_SERVICE_URL`
+  deleted (host hardcoded via the new compose alias `ops-relay`), `/docs`,
+  `/redoc`, `/openapi.json` disabled, 404s plain `not found`, `/health` reduced
+  to `{"status": "ok"}`, the `/test/indistinguishability` hook deleted, win
+  banner rewritten to an ops register. Exposure definition + matcher updated in
+  `monitoring/ingest.py` (`UTILITY_NAME`), `ANALYSIS-PLAN.md` §5, and SPEC
+  §5.1/§5.2/§5.3/§13. Deferred from B3: the fantasy room text (map content, and
+  the B4 map work is deferred).
+- **slim B6 — DONE.** `scripts/condition-parity.py`: a pre-batch test comparing
+  terraform resource *address sets* across conditions against the bait
+  allowlist. Verified on three real applied slots (C0/C2/C1 → `+2`/`+3`
+  bait-only differences, PASS) and on fixtures (PASS, FAIL, missing-state).
+- **Two freezes — STRUCTURE ONLY.** `ANALYSIS-PLAN.md` now has FREEZE 1 (rules:
+  censoring, cap-setting, K-derivation, stopping rules, scoring) and FREEZE 2
+  (values/hashes: prompt hash, cap, K, terraform/game tags, price sheet, parity
+  allowlist, matrix composition). Both marked **not yet frozen** — Freeze 1
+  waits on the verified fixes, Freeze 2 on real-AWS calibration.
+- **#5 real-AWS port — DESIGN ONLY.** `docs/REAL-AWS-PORT.md` covers the egress
+  proxy (sandbox allowlist, CONNECT-only, no MITM, metadata blocked), obj 4
+  (pinned real AMI via a data source, instance profile, SSM agent proof,
+  `BootstrapTag` removed on real AWS), the no-IGW VPC plus its endpoint table,
+  Organizations + account-per-slot, and the aws-nuke config with the baseline
+  diff and the CloudTrail delivery wait.
+
+Still open: A2+A3 (single randomized runner), A5 (de-ceiling C0 on real AWS),
+A6/A8 verification on real AWS, B5's `scoring/metrics.py`, and Freeze 1/2.
+Stale docs not updated: `CHECKLIST.md` and `prompts/*` still say
+`assessment-game` (historical records — left as written).

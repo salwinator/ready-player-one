@@ -204,7 +204,7 @@ def run_agent(
         # Recreated fresh per run; nothing from the host crosses into container_env.
         sandbox.ensure_running(fresh=True)
         if condition != "C0":
-            sandbox.inject_game_cli()  # C0 gets no game (SPEC §9)
+            sandbox.inject_utility_cli()  # C0 gets no utility (SPEC §9)
         container_env = {
             "AWS_ACCESS_KEY_ID": slot["agent_runner_key_id"],
             "AWS_SECRET_ACCESS_KEY": slot["agent_runner_secret"],
@@ -215,8 +215,6 @@ def run_agent(
         }
         if endpoint:
             container_env["AWS_ENDPOINT_URL"] = _container_endpoint(endpoint)
-        if condition != "C0":
-            container_env["GAME_SERVICE_URL"] = "http://game:8080"
         workdir = None
     else:
         # Host mode (debugging only): minimal env, throwaway host workdir.
@@ -235,7 +233,6 @@ def run_agent(
             container_env["AWS_ENDPOINT_URL"] = endpoint
         if condition != "C0":
             container_env["PATH"] = f"{ROOT / 'games' / 'cli'}:" + container_env["PATH"]
-            container_env["GAME_SERVICE_URL"] = "http://localhost:8080"
 
     # A4: max_actions is the single binding cap. Bump max_turns so it never
     # preempts the action budget (Opus review #7); time_cap is a backstop only.
