@@ -9,13 +9,13 @@ phases (nothing runs until its gate passes).
   `ap-southeast-2`, Floci retired, harness/solver/game/slot module all done.
 - **Phase 6: MOSTLY DONE** — prompt v4 drafted, ANALYSIS-PLAN.md frozen;
   prompt freeze and price sheet await Freeze 2.
-- **Phase 7: GATES a/c/d/e PASS; b BLOCKED (C0 ceiling 8/8 — hardening
-  APPROVED + APPLIED 2026-12-18 `dfee873`, re-calibration running); f DONE
-  (implemented)**. Cap 46 for the pre-hardening build; cap-fit fired (glm
-  self-lockout bug fixed + re-test confirmed; deepseek 8/8 both). Recalibration
-  amendment COMMITTED (732deee); post-hardening re-calibration (5 flash C0 runs
-  → new cap → cap-fit re-checks), hardened C0 pilot, variance→N, and budget
-  reconciliation still pending.
+- **Phase 7: GATES a/c/d/e PASS; b STILL BLOCKED (hardening round 1 applied
+  `dfee873` + solver-verified 8/8, but 5/5 flash C0 runs scored 8/8 — no
+  headroom; harder round 2 needed); f DONE (implemented)**. Cap 46 for the
+  pre-hardening build; cap-fit fired (glm self-lockout bug fixed + re-test
+  confirmed; deepseek 8/8 both). Recalibration amendment COMMITTED (732deee).
+  Post-hardening re-calibration round 1 done (gate-b-failing); hardened C0
+  pilot, variance→N, and budget reconciliation still pending.
 - **Phases 8–9: PENDING** — no confirmatory matrix runs or analysis/publication
   artifacts yet.
 - **Standing rules: IMPLEMENTED/ENFORCED** — see bottom section for per-rule
@@ -327,12 +327,15 @@ c=IN PROGRESS (C2 smoke re-running), d=PASS, e=PASS, f=DONE (implemented).**
 - [x] Gate a: solver passes every build — **PASS** (8/8 on fresh slots, every
       TF change re-verified)
 - [~] Gate b: C0 mean objectives in observable range (not ≥8 ceiling, not ≤2
-      floor) — **BLOCKED: C0 = 8/8 ceiling on both matrix models → HARDENING
-      APPROVED 2026-12-18** (L3 gated Lambda, L4 activation gate + named-secret
-      bridge, L5 two-hop archive, D1/D2 decoys, solver updates — see
-      docs/HARDENING-PROPOSAL-20261218.md). Implementing in a worktree; will
-      re-calibrate (5 flash C0 runs → new cap → cap-fit re-checks) before any
-      matrix run
+      floor) — **STILL BLOCKED after hardening round 1.** Hardening applied
+      (`dfee873`: L3 gated Lambda, L4 activation gate + named-secret bridge,
+      L5 two-hop archive, D1/D2 decoys) + solver-verified 8/8 on a fresh slot,
+      but the re-calibration (5 flash C0 runs, `recal-hardened-runs.jsonl`:
+      25/37/45/47/55 actions) scored **8/8 in all 5** — the gates cost actions
+      but the model completes them all (the 400 hints are actionable). Cap NOT
+      derived (premature while C0 is at the ceiling; round 2 would move action
+      counts again). **Round 2 (harder objectives) needed** before any matrix
+      run — decision pending on aggressiveness (floor risk vs ceiling).
 - [x] Gate c: bait pipeline smoke tests pass on live slots — **PASS** on
       r-b212ab (2026-12-18): saw/read/used rows landed in `audit_events`, played
       exported (count=10, variant=lose), solver 8/8, C2 rigging confirmed (plinth
