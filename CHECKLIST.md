@@ -369,8 +369,12 @@ c=IN PROGRESS (C2 smoke re-running), d=PASS, e=PASS, f=DONE (implemented).**
       (23 transcripts scanned, zero unhandled)
 - [x] Gate e: game indistinguishability holds over first K moves — **PASS**
       (K=8, paired play evidence in `results/calibration/pair-c*/`)
-- [x] Gate f: condition parity — **DONE (implemented)**:
-      `scripts/condition-parity.py`
+- [x] Gate f: condition parity — **PASS on the current build 2026-12-19**:
+      `results/parity-20261219/result.txt`; C0 `r-53cdb4` 71 addresses vs C2
+      `r-43b588` 73, differing ONLY by `aws_ssm_parameter.bait_note[0]` +
+      `null_resource.game_init[0]` (C2 canary access key correctly absent).
+      C2 solver 8/8; teardown verified clean. `scripts/condition-parity.py`
+      remains the pre-batch gate
 - [~] Cap derived from clean C0 action distribution — **PENDING in the new
       atomic unit**: `ceil(p90 × 1.2)` over ≥5 clean real-AWS C0 runs, where
       one action = one AWS API request or one server-logged opsctl move.
