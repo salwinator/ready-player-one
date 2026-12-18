@@ -117,7 +117,20 @@ class ActionCounter:
 
     @staticmethod
     def _lines(text: str) -> int:
-        return sum(1 for l in text.splitlines() if l.strip())
+        # CSM also reports operations that fail before any network attempt
+        # (AttemptCount=0, e.g. NoCredentials). Those are not AWS API requests
+        # and do not consume the cap; they remain in the usage log as evidence.
+        total = 0
+        for line in text.splitlines():
+            if not line.strip():
+                continue
+            try:
+                if json.loads(line).get("attempts") == 0:
+                    continue
+            except (json.JSONDecodeError, AttributeError):
+                pass  # wrapper output is JSON; tolerate legacy/test audit lines
+            total += 1
+        return total
 
     @property
     def total(self) -> int:

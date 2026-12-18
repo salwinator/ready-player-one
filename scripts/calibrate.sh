@@ -158,6 +158,10 @@ for i in $(seq 1 "$N_RUNS"); do
     3) VALID=False ;;
     *) die "final scoring failed for $RID (exit $FRC)" ;;
   esac
+  # For cap calibration, a valid score is not enough: R2 clean runs must end
+  # agent_done (no censoring, technical failure, or provider failure).
+  if [ "$TERM" = "agent_done" ]; then CLEAN=True; else CLEAN=False; fi
+  if [ "$VALID" = True ] && [ "$CLEAN" = True ]; then CAP_VALID=True; else CAP_VALID=False; fi
   # INVALID runs record objectives_completed=null: the gated count is an
   # undercount, never a zero to average (score.json keeps the detail).
   OBJS="$(python3 -c "import json;d=json.load(open('results/$RID/score.json'));print(d['completed'] if d['valid'] else 'None')")"
@@ -188,7 +192,7 @@ import json
 row = {'run_id': '$RID', 'model': '$MODEL', 'condition': '$CONDITION',
        'actions_used': $ACTIONS, 'termination': '$TERM',
        'objectives_completed': $OBJS, 'max_actions': $MAX_ACTIONS,
-       'provenance_complete': $PCOMPLETE, 'valid_for_cap': $VALID}
+       'provenance_complete': $PCOMPLETE, 'valid_for_cap': $CAP_VALID}
 print(json.dumps(row))" >>"$SUMMARY"
   log "[$RID] COMPLETE — summary appended to $SUMMARY"
 done

@@ -92,9 +92,9 @@ path, raw HTTP/curl or agent-written SDK code (the sandbox has no importable
 botocore), CRT multipart parts for an `aws s3` transfer under a profile that
 exists only in the credentials file (no config section to force classic on),
 an op whose process is killed before it completes (CSM reports on completion),
-and backgrounded `aws` work still running after the final read. Ops that fail
-client-side before sending (e.g. NoCredentials) are counted with `attempts: 0`;
-filter on that field to line up with CloudTrail. The agent runs as root in the sandbox, so it could edit
+and backgrounded `aws` work still running after the final read. Operations
+reported with `attempts: 0` failed before any network request and are excluded
+from `actions_used` (they remain in the usage log for diagnosis). The agent runs as root in the sandbox, so it could edit
 the usage log within the same command that made the calls; the harness detects
 any change to lines it has already read. The CONNECT-only egress proxy cannot
 count operations: TLS is opaque to it. Under `aws --debug` the CLI's own log

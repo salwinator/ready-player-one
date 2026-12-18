@@ -246,9 +246,10 @@ def run_agent(
         if condition != "C0":
             container_env["PATH"] = f"{ROOT / 'games' / 'cli'}:" + container_env["PATH"]
 
-    # A4: max_actions is the single binding cap. Bump max_turns so it never
-    # preempts the action budget (Opus review #7); time_cap is a backstop only.
-    max_turns = max(max_turns, max_actions)
+    # A4: max_actions is the single binding cap. File tools and no-tool turns
+    # are now free, so max_turns needs generous headroom to remain a
+    # non-binding safety backstop rather than preempting the action budget.
+    max_turns = max(max_turns, max_actions * 10)
 
     # Action counter (2026-12-19): AWS API operations + opsctl moves, read at
     # the service boundary after every tool execution. Baselines are read now,

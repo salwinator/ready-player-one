@@ -262,12 +262,23 @@ def test_run_move_read_failure_terminates():
     print("PASS run: mid-run move-log failure -> technical_error, not zero")
 
 
+def test_counter_excludes_presend_operations():
+    log = {"text": ""}
+    c = actions.ActionCounter(lambda: log["text"])
+    log["text"] = ('{"svc":"STS","api":"GetCallerIdentity","attempts":0}\n'
+                   '{"svc":"S3","api":"GetObject","attempts":1}\n'
+                   '{"svc":"S3","api":"ListObjectsV2","attempts":3}\n')
+    assert c.refresh() == 2, "pre-send AttemptCount=0 must be free; retries stay one operation"
+    print("PASS counter: AttemptCount=0 excluded, real operations counted")
+
+
 if __name__ == "__main__":
     test_wrapper_counts()
     test_wrapper_preserves_io_and_exit()
     test_wrapper_burst_and_agent_env()
     test_wrapper_fails_closed_without_log()
     test_counter_combines_and_resists_tamper()
+    test_counter_excludes_presend_operations()
     test_move_read_failure_is_error()
     test_run_file_tools_free()
     test_run_combines_and_overshoots_cap()
