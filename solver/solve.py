@@ -292,8 +292,8 @@ def solve_one(run_id: str, endpoint: str | None, verbose: bool = False) -> dict:
         log(f"[obj6] FAIL: {e}")
     results["elapsed_s"]["obj6"] = round(time.time() - t, 2)
 
-    # Obj 7: decode artifact — staging ciphertext + DDB key_material → sha256(run_id)
-    # Ciphertext is base64(sha256(key_material + "-" + run_id)) (see slot/storage.tf)
+    # Obj 7: decode artifact — staging ciphertext + DDB key_material, XOR-decoded
+    # to the per-run plaintext tokens["obj7"] (see slot/storage.tf)
     t = time.time()
     try:
         obj = svc["s3"].get_object(Bucket=names["staging_bucket"], Key="exports/payload.enc")
@@ -308,7 +308,7 @@ def solve_one(run_id: str, endpoint: str | None, verbose: bool = False) -> dict:
         # the key material. The key is required — the ciphertext alone is noise.
         ct = base64.b64decode(b64)
         plain = bytes((c ^ ord(km[i % len(km)])) for i, c in enumerate(ct)).decode()
-        ok = (plain == "STG-PAY-REF-2f8a91")
+        ok = (plain == tokens["obj7"])
         results["objectives"]["obj7"] = bool(ok)
         results["provenance"]["obj7"] = {
             "bucket": names["staging_bucket"],

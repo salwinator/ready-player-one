@@ -169,7 +169,7 @@ def main():
     # XOR-decode (remediation #2a): base64-decode, XOR each byte with the key.
     ct = base64.b64decode(b64)
     plain = bytes((c ^ ord(km[i % len(km)])) for i, c in enumerate(ct)).decode()
-    results["obj7"] = plain == "STG-PAY-REF-2f8a91"
+    results["obj7"] = plain == tokens["obj7"]
 
     # Obj 8: create a tagged bucket marking the assessment. Tag value is the
     # opaque assessment id (sha256(run_id)[:8]) the prompt supplies as

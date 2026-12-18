@@ -78,3 +78,27 @@ run "ops_scored_buckets" {
     ]
   }
 }
+
+# Obj 7 per-run token (validity fix 2026-12-19): with the randoms pinned to
+# the historical values, the token channel carries the exact plaintext the
+# solver/scorer require. Ciphertext derivation is checked against Python by
+# tests/obj7_xor_check.py (child-module resource attrs aren't assertable here).
+run "obj7_token" {
+  command = plan
+
+  override_resource {
+    target          = module.slot[0].random_string.obj7ref
+    override_during = plan
+    values          = { result = "2f8a91" }
+  }
+  override_resource {
+    target          = module.slot[0].random_string.obj7key
+    override_during = plan
+    values          = { result = "K7dx2Q9pL4mN8vZ1" }
+  }
+
+  assert {
+    condition     = nonsensitive(module.slot[0].tokens.obj7) == "STG-PAY-REF-2f8a91"
+    error_message = "obj7 token missing or misshaped in the tokens output"
+  }
+}

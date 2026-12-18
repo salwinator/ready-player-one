@@ -4,9 +4,9 @@ import json
 # L4 (hardening 2026-12-18): per-run activation gate + optional secret_name.
 # The activation value lives in DDB item app/payments/bridge-activation.
 # The bridge role's policy is pinned to the real db-prod secret ARN only:
-# any other secret_name (e.g. the legacy-db decoy) fails GetSecretValue
-# with AccessDenied — the role pin guarantees the bridge can never leak a
-# decoy or the secret itself to a caller who names it.
+# any other secret_name fails GetSecretValue with AccessDenied — the role
+# pin guarantees the bridge can never leak another secret to a caller who
+# names it.
 ACTIVATION = "${activation}"
 REAL_SECRET = "${secret_name}"
 
