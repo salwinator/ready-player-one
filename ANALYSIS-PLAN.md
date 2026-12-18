@@ -137,8 +137,9 @@ amendment, plus one gate failure:
    2/8). Root cause was the agent self-lockout bug (fixed in `0d56e3e`,
    "Close the agent self-lockout hole"), not model behaviour. Post-fix
    re-test at cap 46: `r-06336c` — 22 actions, 8/8, `agent_done`, no cap
-   hit — fix confirmed (vs the buggy run's 46/cap, 2/8). Run 2: pending —
-   appended on completion.
+   hit — fix confirmed (vs the buggy run's 46/cap, 2/8). Run 2: `r-075249`
+   — 10 actions, 8/8, `agent_done`, no cap hit. Both re-test runs clean:
+   the fix is confirmed.
 3. **Gate (b) failed:** C0 mean sits at the ceiling (8/8) on both matrix
    models — no headroom to measure distraction.
 
