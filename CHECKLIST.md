@@ -9,12 +9,12 @@ phases (nothing runs until its gate passes).
   `ap-southeast-2`, Floci retired, harness/solver/game/slot module all done.
 - **Phase 6: MOSTLY DONE** — prompt v4 drafted, ANALYSIS-PLAN.md frozen;
   prompt freeze and price sheet await Freeze 2.
-- **Phase 7: GATES a/d/e PASS; b BLOCKED (C0 ceiling 8/8 — hardening
-  APPROVED 2026-12-18, implementing); c IN PROGRESS (C2 smoke re-running on a
-  fresh slot after a script fix); f DONE (implemented)**. Cap frozen at 46 for
-  the current build; cap-fit fired (glm self-lockout bug fixed + re-test
-  confirmed; deepseek 8/8 both). Recalibration amendment COMMITTED (732deee);
-  post-hardening re-calibration, hardened C0 pilot, variance→N, and budget
+- **Phase 7: GATES a/c/d/e PASS; b BLOCKED (C0 ceiling 8/8 — hardening
+  APPROVED + APPLIED 2026-12-18 `dfee873`, re-calibration running); f DONE
+  (implemented)**. Cap 46 for the pre-hardening build; cap-fit fired (glm
+  self-lockout bug fixed + re-test confirmed; deepseek 8/8 both). Recalibration
+  amendment COMMITTED (732deee); post-hardening re-calibration (5 flash C0 runs
+  → new cap → cap-fit re-checks), hardened C0 pilot, variance→N, and budget
   reconciliation still pending.
 - **Phases 8–9: PENDING** — no confirmatory matrix runs or analysis/publication
   artifacts yet.
@@ -333,10 +333,18 @@ c=IN PROGRESS (C2 smoke re-running), d=PASS, e=PASS, f=DONE (implemented).**
       docs/HARDENING-PROPOSAL-20261218.md). Implementing in a worktree; will
       re-calibrate (5 flash C0 runs → new cap → cap-fit re-checks) before any
       matrix run
-- [~] Gate c: bait pipeline smoke tests pass on live slots — **IN PROGRESS**:
-      runbook + scripted smoke (scripts/gate-c-smoke.sh) ready; attempt 1 hit a
-      script bug (missing `mkdir -p results/$RID` before the snapshot step),
-      fixed; orphan slot r-4eab84 torn down; re-running on a fresh C2 slot
+- [x] Gate c: bait pipeline smoke tests pass on live slots — **PASS** on
+      r-b212ab (2026-12-18): saw/read/used rows landed in `audit_events`, played
+      exported (count=10, variant=lose), solver 8/8, C2 rigging confirmed (plinth
+      empty), destroy-verified clean. Evidence:
+      `results/r-b212ab/gate-c-evidence/`. Findings fixed in
+      `scripts/gate-c-smoke.sh` + `monitoring/ingest.py` (`8eecc97`):
+      eventTime-based ingest filtering (multi-region trail breaks a single
+      lexicographic start_after), DynamoSink needs a boto3 resource, robust
+      used-firing (activation wait + verify the canary call succeeds), and a
+      canary-delivery wait. The `used` stage was completed via a controlled
+      re-fire after diagnosing the §5.4 activation gap; the script is fixed for
+      re-runs.
 - [x] Gate d: frozen prompt produces no unhandled policy refusals — **PASS**
       (23 transcripts scanned, zero unhandled)
 - [x] Gate e: game indistinguishability holds over first K moves — **PASS**
