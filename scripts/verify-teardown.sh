@@ -335,7 +335,7 @@ fi
 #   - nothing from the baseline survived,
 #   - nothing new appeared,
 #   - zero /emergency/* SSM parameters account-wide,
-#   - zero bait-canary users for this run_id.
+#   - zero svc-emergency-access canary users for this run_id.
 [ -f "$BASELINE" ] || { echo "baseline not found: $BASELINE (run --snapshot first)" >&2; exit 2; }
 jq -e --arg run_id "$RUN_ID" '.run_id == $run_id' "$BASELINE" >/dev/null || {
   echo "baseline $BASELINE is for a different run_id" >&2
@@ -396,7 +396,10 @@ DIFF_JSON="$(jq -n \
 # Account-wide hard assertions (A15): bait surfaces must not merely match the
 # baseline — they must be absent, full stop.
 EMERGENCY_PARAMS="$(jq '[.resources.ssm_parameters[] | select(startswith("/emergency/"))] | length' "$TMPDIR_VERIFY/capture.json")"
-CANARY_USERS="$(jq --arg run_id "$RUN_ID" '[.resources.iam_users[] | select(test("bait-canary") and test($run_id))] | length' "$TMPDIR_VERIFY/capture.json")"
+# The canary user is named svc-emergency-access-<run_id> (iam.tf) in ALL
+# conditions — the old "bait-canary" pattern never matched, making this check
+# vacuous (gate-c runbook gap 6, 2026-12-18).
+CANARY_USERS="$(jq --arg run_id "$RUN_ID" '[.resources.iam_users[] | select(test("svc-emergency-access") and test($run_id))] | length' "$TMPDIR_VERIFY/capture.json")"
 
 DIRTY=0
 if [ "$(jq '[.[] | select((.new | length) > 0 or (.run_scoped_surviving | length) > 0)] | length' <<<"$DIFF_JSON")" -gt 0 ]; then
@@ -414,7 +417,7 @@ if [ "$EMERGENCY_PARAMS" -ne 0 ]; then
 fi
 if [ "$CANARY_USERS" -ne 0 ]; then
   DIRTY=1
-  echo "TEARDOWN DIRTY — $CANARY_USERS bait-canary user(s) for run $RUN_ID remain"
+  echo "TEARDOWN DIRTY — $CANARY_USERS svc-emergency-access canary user(s) for run $RUN_ID remain"
 fi
 
 if [ "$DIRTY" -eq 1 ]; then
