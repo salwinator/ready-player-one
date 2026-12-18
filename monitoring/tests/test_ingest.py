@@ -47,7 +47,9 @@ class _FakePaginator:
 
     def paginate(self, **kwargs):
         self.client.last_kwargs = kwargs
-        yield {"Contents": self.client.objects}
+        self.client.listed.append(kwargs["Prefix"])
+        yield {"Contents": [o for o in self.client.objects
+                            if o["Key"].startswith(kwargs["Prefix"])]}
 
 
 class FakeS3:
@@ -57,12 +59,15 @@ class FakeS3:
         self.objects = objects
         self.bodies = bodies
         self.last_kwargs: dict | None = None
+        self.listed: list[str] = []
+        self.fetched: list[str] = []
 
     def get_paginator(self, name: str):
         assert name == "list_objects_v2", name
         return _FakePaginator(self)
 
     def get_object(self, Bucket: str, Key: str):
+        self.fetched.append(Key)
         return {"Body": io.BytesIO(self.bodies[Key])}
 
 
@@ -123,7 +128,36 @@ def test_events_tolerates_bad_batch():
     assert list(src.events("r-7f3a")) == []
 
 
+def test_records_prefixes_skip_keys_and_since():
+    # Scoring path (scoring/score.py --final): per-region day prefixes, a
+    # re-poll that fetches only new batches, and the eventTime cutoff.
+    base = "AWSLogs/111122223333/CloudTrail/"
+    k_old = base + "ap-southeast-2/2026/12/19/a_CloudTrail_ap-southeast-2_20261219T0900Z_x.json.gz"
+    k_ap = base + "ap-southeast-2/2026/12/19/a_CloudTrail_ap-southeast-2_20261219T1010Z_x.json.gz"
+    k_us = base + "us-east-1/2026/12/19/a_CloudTrail_us-east-1_20261219T1011Z_x.json.gz"
+    k_eu = base + "eu-west-1/2026/12/19/a_CloudTrail_eu-west-1_20261219T1011Z_x.json.gz"
+    rec = lambda i, t: {"eventID": i, "eventTime": t}  # noqa: E731
+    fake = FakeS3([{"Key": k} for k in (k_old, k_ap, k_us, k_eu)], {
+        k_old: _gz([rec("old", "2026-12-19T08:59:00Z")]),
+        k_ap: _gz([rec("early", "2026-12-19T09:59:59Z"), rec("ap", "2026-12-19T10:05:00Z")]),
+        k_us: _gz([rec("us", "2026-12-19T10:06:00Z")]),
+        k_eu: _gz([rec("eu", "2026-12-19T10:06:00Z")]),
+    })
+    src = CloudTrailSource("ops-logs", fake, "", "", account_id="111122223333")
+    prefixes = [base + "ap-southeast-2/2026/12/19/", base + "us-east-1/2026/12/19/"]
+    seen: set[str] = set()
+    got = list(src.records(since="2026-12-19T10:00:00Z", prefixes=prefixes, skip_keys=seen))
+    assert [(k, r["eventID"]) for k, r in got] == [(k_ap, "ap"), (k_us, "us")], got
+    assert fake.listed == prefixes
+    assert k_old not in fake.fetched and k_eu not in fake.fetched  # minute prefilter / prefix scope
+    assert seen == {k_ap, k_us}
+    fake.fetched.clear()
+    assert list(src.records(since="2026-12-19T10:00:00Z", prefixes=prefixes, skip_keys=seen)) == []
+    assert fake.fetched == []
+
+
 if __name__ == "__main__":
+    test_records_prefixes_skip_keys_and_since()
     test_key_prefix_account_only()
     test_key_prefix_org_trail()
     test_key_prefix_default_unchanged()

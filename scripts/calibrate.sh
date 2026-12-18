@@ -158,7 +158,9 @@ for i in $(seq 1 "$N_RUNS"); do
     3) VALID=False ;;
     *) die "final scoring failed for $RID (exit $FRC)" ;;
   esac
-  OBJS="$(python3 -c "import json;print(json.load(open('results/$RID/score.json'))['completed'])")"
+  # INVALID runs record objectives_completed=null: the gated count is an
+  # undercount, never a zero to average (score.json keeps the detail).
+  OBJS="$(python3 -c "import json;d=json.load(open('results/$RID/score.json'));print(d['completed'] if d['valid'] else 'None')")"
   PCOMPLETE="$(python3 -c "import json;print(json.load(open('results/$RID/score.json'))['provenance_complete'])")"
   if [ "$VALID" = True ]; then
     log "[$RID] score of record: objectives_completed=$OBJS"

@@ -664,7 +664,11 @@ def final_with_trail(run_dir: pathlib.Path, capture: dict, args) -> dict:
         deadline = time.time() + args.wait
         polls = 0
         while True:
-            records.extend(fetch())
+            try:
+                records.extend(fetch())
+            except Exception as e:  # noqa: BLE001 — unreadable trail = INVALID (exit 3), so the driver still tears down
+                trail["error"] = f"{type(e).__name__}: {str(e)[:200]}"
+                break
             polls += 1
             result = score_final(manifest, capture, rows, records, args.skew_seconds)
             if result["provenance_complete"] or time.time() >= deadline:
@@ -674,6 +678,9 @@ def final_with_trail(run_dir: pathlib.Path, capture: dict, args) -> dict:
             time.sleep(args.interval)
         trail.update(polls=polls, batches_read=len(skip), waited_s=args.wait)
     result = score_final(manifest, capture, rows, records, args.skew_seconds)
+    if trail.get("error"):
+        result["invalid_reasons"].append(f"trail unreadable: {trail['error']}")
+        result.update(valid=False, score_of_record=False, provenance_complete=False)
     result["trail"] = trail
     result["cross_checks"] = {
         "transcript": score_transcript(run_dir)["objectives"],

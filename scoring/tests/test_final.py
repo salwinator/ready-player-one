@@ -286,6 +286,16 @@ def test_cli_exit_codes_and_trail_dir():
         assert not out["provenance_complete"] and out["trail"]["polls"] >= 2
 
 
+def test_unreadable_trail_is_invalid_exit_3():
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        trail = _write_run(root, [retrieved("obj1")], [])
+        (trail / "b1.json.gz").write_bytes(b"not gzip")
+        rc, out, err = _cli(root, "--trail-dir", str(trail))
+        assert rc == EXIT_INVALID, (rc, err)
+        assert "error" in out["trail"] and any("trail unreadable" in x for x in out["invalid_reasons"])
+
+
 def test_trail_prefixes_are_day_and_region_scoped():
     p = trail_prefixes("AWSLogs/1/CloudTrail/", ["ap-southeast-2", "us-east-1"],
                        "2026-12-19T23:50:00Z", "2026-12-19T23:55:00Z")
