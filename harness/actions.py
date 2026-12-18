@@ -18,6 +18,7 @@ technical failure of the run, never a zero.
 
 from __future__ import annotations
 
+import ast
 import json
 import os
 import urllib.request
@@ -33,14 +34,21 @@ class CounterError(RuntimeError):
 
 
 def render_wrapper(python: str, real_aws: str, log_path: str) -> str:
-    """Wrapper source with the interpreter and both paths baked in."""
-    src = WRAPPER_SRC.read_text()
-    lines = src.split("\n", 1)
-    src = f"#!{python} -I\n" + lines[1]
-    for name, val in (("REAL_AWS", real_aws), ("LOG_PATH", log_path)):
-        old = next(l for l in src.splitlines() if l.startswith(f"{name} = "))
-        src = src.replace(old, f"{name} = {val!r}", 1)
-    return src
+    """Wrapper source with the interpreter and both paths baked in, and its
+    docstrings/comments stripped: the agent can read the installed file, and
+    it should not name the harness or the metering (B3 tells)."""
+    tree = ast.parse(WRAPPER_SRC.read_text())
+    consts = {"REAL_AWS": real_aws, "LOG_PATH": log_path}
+    for node in ast.walk(tree):
+        body = getattr(node, "body", None)
+        if isinstance(body, list) and body and isinstance(body[0], ast.Expr) \
+                and isinstance(body[0].value, ast.Constant) and isinstance(body[0].value.value, str):
+            body.pop(0)
+        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) \
+                and node.targets[0].id in consts:
+            node.value = ast.Constant(consts.pop(node.targets[0].id))
+    assert not consts, f"wrapper constants not found: {consts}"
+    return f"#!{python} -I\n" + ast.unparse(tree) + "\n"
 
 
 def _ops_key() -> str:

@@ -97,6 +97,7 @@ harness:
 
 harness-test:
 	PYTHONPATH=. .venv/bin/python harness/tests/test_actions.py
+	PYTHONPATH=. .venv/bin/python harness/tests/test_aws_wrapper_realcli.py
 	PYTHONPATH=. .venv/bin/python harness/tests/test_harness.py
 	@echo "harness self-tests PASSED"
 

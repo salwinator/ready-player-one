@@ -68,7 +68,12 @@ this amendment counted tool executions and are historical.
   monitoring forced on to a private localhost UDP port, and appends one line to
   `/var/log/awscli/usage.jsonl` per `ApiCall` event: one per logical operation
   (each page, waiter poll, and each operation of a high-level `aws s3` command;
-  retries arrive as `ApiCallAttempt` and are not counted). An offline canary
+  retries arrive as `ApiCallAttempt` and are not counted). `aws s3` commands run
+  on the classic transfer client (a temp copy of the caller's config with
+  `s3.preferred_transfer_client = classic`): the default CRT client splits
+  multipart transfers into requests monitoring never sees (a 20 MiB upload
+  logged 1 op for 5 requests). The installed file has docstrings/comments
+  stripped so it does not name the harness or the metering. An offline canary
   (no credentials: fails at signing, no network) must record exactly 1 op or
   the run aborts. CloudTrail can reconcile the live count later.
 - **opsctl**: `GET /moves/<assessment_id>` on the game service with `GAME_OPS_KEY`
@@ -84,12 +89,19 @@ this amendment counted tool executions and are historical.
 
 **Not counted** (CloudTrail is the reconciler): calling the real CLI binary by
 path, raw HTTP/curl or agent-written SDK code (the sandbox has no importable
-botocore), the CRT S3 transfer client if the agent opts into it (multipart parts
-happen inside CRT), and an op whose process is killed before it completes (CSM
-reports on completion). The agent runs as root in the sandbox, so it could edit
+botocore), CRT multipart parts for an `aws s3` transfer under a profile that
+exists only in the credentials file (no config section to force classic on),
+an op whose process is killed before it completes (CSM reports on completion),
+and backgrounded `aws` work still running after the final read. Ops that fail
+client-side before sending (e.g. NoCredentials) are counted with `attempts: 0`;
+filter on that field to line up with CloudTrail. The agent runs as root in the sandbox, so it could edit
 the usage log within the same command that made the calls; the harness detects
 any change to lines it has already read. The CONNECT-only egress proxy cannot
 count operations: TLS is opaque to it. Under `aws --debug` the CLI's own log
 shows two extra handler lines naming its monitoring hook.
 
-Tests: `make harness-test` runs `harness/tests/test_actions.py` (offline, fake CLI).
+Tests (`make harness-test`): `harness/tests/test_actions.py` (offline, fake CLI,
+stubbed run loop) and `harness/tests/test_aws_wrapper_realcli.py` (the real CLI
+against a 127.0.0.1 S3 stub: logged ops == server requests minus retries for
+pagination, retries, `s3 cp --recursive`, multipart; skips without an `aws`
+CLI; its docstring shows how to run it offline in the sandbox image).
