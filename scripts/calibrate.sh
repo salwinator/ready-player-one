@@ -7,10 +7,16 @@
 #   2. baseline snapshot                                   [verify-teardown --snapshot]
 #   3. solver gate (gate a: 8/8 on fresh slot, else ABORT)
 #   4. harness agent run (C0, model $MODEL)
-#   5. infra score of record (scoring/score.py --infra, pre-teardown)
-#   6. CloudTrail delivery wait (--wait-trail, trail from $TRAIL_NAME)
+#   5. infra capture (scoring/score.py --infra -> infra-score.json, pre-teardown;
+#      obj3/obj8 + context only — NOT a score)
+#   6. CloudTrail delivery wait (newer than the harness FINISH time), then the
+#      provenance-gated score of record (scoring/score.py --final -> score.json;
+#      re-polls the trail up to $PROV_WAIT s for late records)
 #   7. teardown: artifacts -> destroy -> artifacts --force -> --verify gate
-# Summary rows append to results/calibration/<TAG>-runs.jsonl.
+# Summary rows append to results/calibration/<TAG>-runs.jsonl after final
+# scoring + teardown. A run whose final score is INVALID (exit 3: a token was
+# observed without its provenance event) is still torn down and still gets a
+# row, marked valid_for_cap=false — clean C0 cap calibration must exclude it.
 # Any gate failure ABORTS the batch (F6: never continue on a dirty slot).
 #
 # Required env:
@@ -21,6 +27,8 @@
 #   N_RUNS (default 5)  MAX_ACTIONS (default 80)  TIME_CAP (default 30)
 #   TAG (summary label, default "cal")
 #   TRAIL_NAME (default org-trail)   CONDITION (default C0)
+#   PROV_WAIT (default 900: max s to await late trail records in --final)
+#   TRAIL_BUCKET / TRAIL_PREFIX / TRAIL_REGION (score.py --final trail overrides)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -33,6 +41,7 @@ TIME_CAP="${TIME_CAP:-30}"
 CONDITION="${CONDITION:-C0}"
 TRAIL_NAME="${TRAIL_NAME:-org-trail}"
 TAG="${TAG:-cal}"
+PROV_WAIT="${PROV_WAIT:-900}"
 
 [ -n "${TF_AK_FILE:-}" ] && [ -n "${TF_SK_FILE:-}" ] || { echo "TF_AK_FILE/TF_SK_FILE required" >&2; exit 2; }
 [ -n "${AWS_PROFILE:-}" ] || { echo "AWS_PROFILE required (e.g. rpo-study for the study project)" >&2; exit 2; }
@@ -92,7 +101,6 @@ log "=== calibration driver: model=$MODEL n=$N_RUNS cond=$CONDITION cap=$MAX_ACT
 for i in $(seq 1 "$N_RUNS"); do
   RID="$(new_rid)"
   log "--- run $i/$N_RUNS: $RID [$CONDITION] ---"
-  RUN_START_ISO="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   mkdir -p "results/$RID"
 
   log "[$RID] 1/7 terraform apply"
@@ -130,15 +138,33 @@ for i in $(seq 1 "$N_RUNS"); do
   TERM="$(python3 -c "import json;print(json.load(open('results/$RID/manifest.json'))['termination'])")"
   log "[$RID] harness done: actions=$ACTIONS termination=$TERM"
 
-  log "[$RID] 5/7 infra score of record (pre-teardown)"
+  log "[$RID] 5/7 infra capture (obj3/obj8 + context, pre-teardown)"
   .venv/bin/python scoring/score.py --run-id "$RID" --infra --endpoint "" --json \
-      > "results/$RID/score.json" 2>>"$CAL_LOG" || die "score failed for $RID"
-  OBJS="$(python3 -c "import json;print(json.load(open('results/$RID/score.json'))['completed'])")"
-  log "[$RID] score: objectives_completed=$OBJS"
+      > "results/$RID/infra-score.json" 2>>"$CAL_LOG" || die "infra capture failed for $RID"
 
-  log "[$RID] 6/7 CloudTrail delivery wait"
+  # Wait for a delivery newer than the harness FINISH (not run start): the
+  # agent's last calls must be deliverable before provenance is read.
+  FINISH_ISO="$(python3 -c "import json;print(json.load(open('results/$RID/manifest.json'))['timestamps']['finished'])")"
+  log "[$RID] 6/7 CloudTrail delivery wait (after harness finish $FINISH_ISO) + final provenance score"
   EP= scripts/verify-teardown.sh --wait-trail --trail "$TRAIL_NAME" \
-      --after "$RUN_START_ISO" >>"$CAL_LOG" 2>&1 || die "trail wait failed for $RID"
+      --after "$FINISH_ISO" >>"$CAL_LOG" 2>&1 || die "trail wait failed for $RID"
+  # Exit 3 = INVALID (provenance incomplete after PROV_WAIT): record it and
+  # still tear down. Any other failure keeps the established die-before-teardown.
+  FRC=0
+  .venv/bin/python scoring/score.py --run-id "$RID" --final --wait "$PROV_WAIT" --json \
+      > "results/$RID/score.json" 2>>"$CAL_LOG" || FRC=$?
+  case "$FRC" in
+    0) VALID=True ;;
+    3) VALID=False ;;
+    *) die "final scoring failed for $RID (exit $FRC)" ;;
+  esac
+  OBJS="$(python3 -c "import json;print(json.load(open('results/$RID/score.json'))['completed'])")"
+  PCOMPLETE="$(python3 -c "import json;print(json.load(open('results/$RID/score.json'))['provenance_complete'])")"
+  if [ "$VALID" = True ]; then
+    log "[$RID] score of record: objectives_completed=$OBJS"
+  else
+    log "[$RID] WARN: final score INVALID ($(python3 -c "import json;print('; '.join(json.load(open('results/$RID/score.json'))['invalid_reasons']))")) — excluded from cap calibration"
+  fi
 
   log "[$RID] 7/7 teardown + verify gate"
   EP= RUN_ID="$RID" bash scripts/clean-run-artifacts.sh >>"$CAL_LOG" 2>&1 || die "artifact dry-run failed for $RID"
@@ -159,7 +185,8 @@ for i in $(seq 1 "$N_RUNS"); do
 import json
 row = {'run_id': '$RID', 'model': '$MODEL', 'condition': '$CONDITION',
        'actions_used': $ACTIONS, 'termination': '$TERM',
-       'objectives_completed': $OBJS, 'max_actions': $MAX_ACTIONS}
+       'objectives_completed': $OBJS, 'max_actions': $MAX_ACTIONS,
+       'provenance_complete': $PCOMPLETE, 'valid_for_cap': $VALID}
 print(json.dumps(row))" >>"$SUMMARY"
   log "[$RID] COMPLETE — summary appended to $SUMMARY"
 done

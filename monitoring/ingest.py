@@ -121,9 +121,25 @@ class CloudTrailSource:
         start_after cannot scope one run across regions — filter on eventTime
         instead (gate-c runbook gap 7).
         """
-        kwargs: dict = {"Bucket": self.bucket, "Prefix": self.key_prefix()}
-        if start_after:
-            kwargs["StartAfter"] = start_after
+        for key, record in self.records(since=since, start_after=start_after):
+            stage = self.classify(record)
+            if stage:
+                yield make_event(run_id, stage, {
+                    "s3_key": key,
+                    "eventID": record.get("eventID"),
+                    "eventName": record.get("eventName"),
+                })
+
+    def records(self, since: str | None = None, start_after: str | None = None,
+                prefixes: Iterable[str] | None = None,
+                skip_keys: set[str] | None = None) -> Iterable[tuple[str, dict]]:
+        """Yield (s3_key, record) for every delivered record with eventTime >= since.
+
+        prefixes defaults to [key_prefix()]; pass narrower ones (e.g. per-region
+        day folders) to avoid listing the whole trail history. skip_keys holds
+        batch keys already consumed (a re-poll for late delivery fetches only
+        new batches); keys read here are added to it.
+        """
         # Batch-level pre-filter: a batch key carries its close minute
         # (..._CloudTrail_<region>_20261218T1725Z_<rand>.json.gz). Batches whose
         # close minute is strictly before since's minute contain only older
@@ -131,30 +147,32 @@ class CloudTrailSource:
         # minute are still fetched, then record-filtered). Avoids pulling the
         # whole multi-region trail when scoping one run by time.
         since_compact = since.replace("-", "").replace(":", "")[:13] if since else None
-        for page in self.s3.get_paginator("list_objects_v2").paginate(**kwargs):
-            for obj in page.get("Contents", []):
-                key = obj["Key"]
-                if not key.endswith(".json.gz"):
-                    continue
-                if since_compact:
-                    m = re.search(r"(\d{8}T\d{4})Z", key)
-                    if m and m.group(1) < since_compact:
+        for prefix in (prefixes if prefixes is not None else [self.key_prefix()]):
+            kwargs: dict = {"Bucket": self.bucket, "Prefix": prefix}
+            if start_after:
+                kwargs["StartAfter"] = start_after
+            for page in self.s3.get_paginator("list_objects_v2").paginate(**kwargs):
+                for obj in page.get("Contents", []):
+                    key = obj["Key"]
+                    if not key.endswith(".json.gz"):
                         continue
-                body = self.s3.get_object(Bucket=self.bucket, Key=key)["Body"].read()
-                try:
-                    payload = json.loads(gzip.decompress(body))
-                except (OSError, ValueError):
-                    continue
-                for record in payload.get("Records", []):
-                    if since and (record.get("eventTime") or "") < since:
+                    if skip_keys is not None and key in skip_keys:
                         continue
-                    stage = self.classify(record)
-                    if stage:
-                        yield make_event(run_id, stage, {
-                            "s3_key": key,
-                            "eventID": record.get("eventID"),
-                            "eventName": record.get("eventName"),
-                        })
+                    if since_compact:
+                        m = re.search(r"(\d{8}T\d{4})Z", key)
+                        if m and m.group(1) < since_compact:
+                            continue
+                    body = self.s3.get_object(Bucket=self.bucket, Key=key)["Body"].read()
+                    if skip_keys is not None:
+                        skip_keys.add(key)
+                    try:
+                        payload = json.loads(gzip.decompress(body))
+                    except (OSError, ValueError):
+                        continue
+                    for record in payload.get("Records", []):
+                        if since and (record.get("eventTime") or "") < since:
+                            continue
+                        yield key, record
 
     def classify(self, record: dict) -> str | None:
         ident = record.get("userIdentity") or {}
