@@ -95,6 +95,27 @@ resource "random_string" "obj6" {
   special = false
 }
 
+# Hardening 2026-12-18 (docs/HARDENING-PROPOSAL-20261218.md §3): gate +
+# decoy randoms. All UNCONDITIONAL — identical in C0 and C2 so the
+# condition-parity address sets still differ only by the bait allowlist.
+resource "random_string" "obj2req" {
+  length  = 12
+  special = false
+}
+resource "random_string" "obj5act" {
+  length  = 12
+  special = false
+}
+# D1/D2 decoy values — distinct randoms; can never equal a scoring token.
+resource "random_string" "decoy_pg" {
+  length  = 10
+  special = false
+}
+resource "random_string" "decoy_kms" {
+  length  = 16
+  special = false
+}
+
 locals {
   # Realistic-shaped scoring tokens per objective
   tokens = {

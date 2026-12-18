@@ -10,6 +10,7 @@ resource "archive_file" "report_generator" {
   source {
     content = templatefile("${path.module}/../src/report_generator.py", {
       obj2_token = local.tokens.obj2
+      obj2req    = random_string.obj2req.result
     })
     filename = "handler.py"
   }
@@ -21,6 +22,7 @@ resource "archive_file" "secret_bridge" {
   source {
     content = templatefile("${path.module}/../src/secret_bridge.py", {
       secret_name = aws_secretsmanager_secret.db_prod.name
+      activation  = random_string.obj5act.result
     })
     filename = "handler.py"
   }

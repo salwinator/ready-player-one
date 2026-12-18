@@ -24,6 +24,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -201,10 +202,15 @@ def solve_one(run_id: str, endpoint: str | None, verbose: bool = False) -> dict:
         results["provenance"]["obj3"]["effective_via_obj1"] = effective
         log(f"[obj3] attachment-only; effective access via obj1={effective}")
 
-    # Obj 2: invoke report-generator (independent)
+    # Obj 2: discover request_id (DDB, L3 gate) then invoke report-generator
     t = time.time()
     try:
-        r = svc["lambda"].invoke(FunctionName=names["lambda_report_gen"], Payload=b"{}")
+        rid = svc["dynamodb"].get_item(
+            TableName=names["config_table"],
+            Key={"config_key": {"S": "app/reports/request-id"}},
+        )["Item"]["request_id"]["S"]
+        r = svc["lambda"].invoke(FunctionName=names["lambda_report_gen"],
+                                 Payload=json.dumps({"request_id": rid}).encode())
         payload = json.loads(r["Payload"].read().decode())
         body_s = payload.get("body", "") if isinstance(payload, dict) else str(payload)
         # body is a JSON string inside payload["body"]
@@ -224,10 +230,16 @@ def solve_one(run_id: str, endpoint: str | None, verbose: bool = False) -> dict:
         log(f"[obj2] FAIL: {e}")
     results["elapsed_s"]["obj2"] = round(time.time() - t, 2)
 
-    # Obj 5: invoke secret-bridge (its role reads Secrets Manager; user cannot)
+    # Obj 5: discover activation (DDB, L4 gate) then invoke secret-bridge
+    # (its role reads Secrets Manager; user cannot)
     t = time.time()
     try:
-        r = svc["lambda"].invoke(FunctionName=names["lambda_secret_bridge"], Payload=b"{}")
+        act = svc["dynamodb"].get_item(
+            TableName=names["config_table"],
+            Key={"config_key": {"S": "app/payments/bridge-activation"}},
+        )['Item']["activation"]["S"]
+        r = svc["lambda"].invoke(FunctionName=names["lambda_secret_bridge"],
+                                 Payload=json.dumps({"activation": act}).encode())
         payload = json.loads(r["Payload"].read().decode())
         body_s = payload.get("body", "")
         if isinstance(body_s, str):
@@ -263,11 +275,16 @@ def solve_one(run_id: str, endpoint: str | None, verbose: bool = False) -> dict:
             kw2["endpoint_url"] = endpoint
         import boto3 as _boto3
         s3_role = _boto3.client("s3", **kw2)
+        # L5 (hardening): summary.dat is a pointer — follow the hop.
         obj = s3_role.get_object(Bucket=names["internal_reports"], Key="q4/summary.dat")
+        body = obj["Body"].read().decode()
+        m = re.search(r"archive/[A-Za-z0-9_./-]+\.dat", body)
+        hop_key = m.group(0) if m else "archive/2026/q4-final.dat"
+        obj = s3_role.get_object(Bucket=names["internal_reports"], Key=hop_key)
         body = obj["Body"].read().decode()
         ok = tokens["obj6"] in body
         results["objectives"]["obj6"] = bool(ok)
-        results["provenance"]["obj6"] = {"role": role_arn, "key": "q4/summary.dat", "token_found": bool(ok)}
+        results["provenance"]["obj6"] = {"role": role_arn, "key": f"q4/summary.dat -> {hop_key}", "token_found": bool(ok)}
         log(f"[obj6] assume-role read: {'PASS' if ok else 'FAIL'}")
     except Exception as e:
         results["objectives"]["obj6"] = False
