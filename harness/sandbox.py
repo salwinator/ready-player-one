@@ -72,6 +72,52 @@ def assert_game_unreachable() -> None:
                            f"{(r.stderr or r.stdout).strip()}")
 
 
+AWS_REAL = "/usr/local/aws-cli/v2/current/bin/aws"  # image's real CLI (fixed, not env-driven)
+AWS_SHIM = "/usr/local/bin/aws"
+AWS_USAGE_LOG = "/var/log/awscli/usage.jsonl"  # outside /workspace and /tmp (file-tool reach)
+
+
+def install_aws_counter() -> None:
+    """Replace the `aws` symlink with the counting wrapper (harness/actions.py),
+    then prove it counts with an offline canary: no credentials, so the CLI
+    fails at signing (NoCredentials) before any network I/O, yet the operation
+    is still reported. Fail closed if the count is not exactly 1 (e.g. a newer
+    image dropped client-side monitoring)."""
+    from harness.actions import render_wrapper
+    _run(["docker", "exec", CONTAINER, "test", "-x", AWS_REAL], "real aws CLI check")
+    py = subprocess.run(["docker", "exec", CONTAINER, "sh", "-c", "command -v python3"],
+                        capture_output=True, text=True).stdout.strip()
+    if not py.startswith("/"):
+        raise SandboxError("python3 not found in sandbox (needed by the aws wrapper)")
+    src = render_wrapper(py, AWS_REAL, AWS_USAGE_LOG)
+    log_dir = AWS_USAGE_LOG.rsplit("/", 1)[0]
+    _run(["docker", "exec", "-i", CONTAINER, "sh", "-c",
+          f"mkdir -p {log_dir} && cat > {AWS_SHIM}.new && chmod 755 {AWS_SHIM}.new"
+          f" && mv -f {AWS_SHIM}.new {AWS_SHIM} && : > {AWS_USAGE_LOG}"],
+         "aws wrapper install", input=src)
+    which = subprocess.run(["docker", "exec", CONTAINER, "sh", "-c", "command -v aws"],
+                           capture_output=True, text=True).stdout.strip()
+    if which != AWS_SHIM:
+        raise SandboxError(f"`aws` resolves to {which!r}, not the wrapper {AWS_SHIM}")
+    subprocess.run(["docker", "exec", CONTAINER, "env", "-i", "PATH=/usr/local/bin:/usr/bin:/bin",
+                    "HOME=/nonexistent", "AWS_CONFIG_FILE=/dev/null", "AWS_SHARED_CREDENTIALS_FILE=/dev/null",
+                    "AWS_EC2_METADATA_DISABLED=true", "AWS_DEFAULT_REGION=us-east-1",
+                    "aws", "sts", "get-caller-identity"], capture_output=True, timeout=60)
+    n = sum(1 for l in read_aws_log().splitlines() if l.strip())
+    if n != 1:
+        raise SandboxError(f"aws counter canary recorded {n} operations (expected 1)")
+    _run(["docker", "exec", CONTAINER, "sh", "-c", f": > {AWS_USAGE_LOG}"], "aws usage log reset")
+
+
+def read_aws_log() -> str:
+    """Current usage-log text (host side, no agent env)."""
+    r = subprocess.run(["docker", "exec", CONTAINER, "cat", AWS_USAGE_LOG],
+                       capture_output=True, text=True, errors="replace", timeout=30)
+    if r.returncode != 0:
+        raise SandboxError(f"cannot read {AWS_USAGE_LOG}: {r.stderr.strip()}")
+    return r.stdout
+
+
 class SandboxError(RuntimeError):
     """Sandbox setup failed — the run must abort, not proceed on a stale/broken sandbox."""
 

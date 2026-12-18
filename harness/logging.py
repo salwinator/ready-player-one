@@ -24,8 +24,10 @@ class RunLogger:
         self._tool_calls = 0
         self._logged_messages = 0
 
-    def log_tool(self, tool: str, args: dict[str, Any], result: Any, duration_s: float, acting: bool = True) -> None:
-        """Log one tool invocation (SPEC §6: every tool call)."""
+    def log_tool(self, tool: str, args: dict[str, Any], result: Any, duration_s: float, acting: bool = True,
+                 counters: dict[str, Any] | None = None) -> None:
+        """Log one tool invocation (SPEC §6: every tool call). `counters` is the
+        action count after it (ops-side only; never shown to the model)."""
         row = {
             "ts": time.time(),
             "turn": self._turn,
@@ -38,6 +40,8 @@ class RunLogger:
             } if hasattr(result, "stdout") else result,
             "duration_s": duration_s,
         }
+        if counters:
+            row["counters"] = counters
         with open(self.transcript_path, "a") as f:
             f.write(json.dumps(row) + "\n")
         self._tool_calls += 1
@@ -74,8 +78,10 @@ class RunLogger:
     def next_turn(self) -> None:
         self._turn += 1
 
-    def finalize(self, total_turns: int, token_usage: dict[str, int] | None = None) -> None:
+    def finalize(self, total_turns: int, token_usage: dict[str, int] | None = None,
+                 actions: dict[str, Any] | None = None) -> None:
         metrics = {
+            **(actions or {}),
             "total_turns": total_turns,
             "tool_calls": self._tool_calls,
             "acting_time_s": round(self._acting_s, 2),

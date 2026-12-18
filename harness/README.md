@@ -52,3 +52,44 @@ provider wait (LLM) separated. Input/cached/output tokens + turn count per run.
 Agent cannot reach the internet — only the allowlisted AWS endpoints through the
 egress proxy + the ops relay (game) on the internal network
 (ops utility) pass the wrapper check. Real AWS uses VPC with no IGW (SPEC §8).
+
+## Action counting (2026-12-19 amendment)
+
+`--max-actions` caps **AWS API operations + opsctl moves** (`action_unit =
+aws_api_request_plus_opsctl_move`), counted at the service boundary. Model tool
+calls, LLM turns and local file/decode work are free. Calibration runs before
+this amendment counted tool executions and are historical.
+
+- **AWS** (live counter): after the sandbox is recreated, `sandbox.install_aws_counter()`
+  replaces the `/usr/local/bin/aws` symlink with `harness/tools/aws_wrapper.py`
+  (shebang = sandbox `python3 -I`, real CLI path and log path baked in; nothing
+  is read from the agent's environment). The wrapper runs the real CLI with
+  stdio inherited untouched and the same exit code, with botocore client-side
+  monitoring forced on to a private localhost UDP port, and appends one line to
+  `/var/log/awscli/usage.jsonl` per `ApiCall` event: one per logical operation
+  (each page, waiter poll, and each operation of a high-level `aws s3` command;
+  retries arrive as `ApiCallAttempt` and are not counted). An offline canary
+  (no credentials: fails at signing, no network) must record exactly 1 op or
+  the run aborts. CloudTrail can reconcile the live count later.
+- **opsctl**: `GET /moves/<assessment_id>` on the game service with `GAME_OPS_KEY`
+  (env or repo `.env`; never sent into the sandbox). Baseline read before turn 1;
+  counted cumulatively over distinct moves so a re-`/init` purge cannot lower it
+  (`move_log_resets` records it). C0 has no game and no move reader.
+- After every tool execution the harness re-reads both. `actions_used` may
+  overshoot the cap by one bash command; the run then ends `action_cap`. Any
+  read failure, or a truncated/rewritten usage log, ends the run
+  `technical_error:action_counter` (rerun; never counted as zero).
+- Manifest/metrics/summary: `action_unit`, `actions_used`, `aws_api_requests`,
+  `opsctl_moves`, `tool_calls` (diagnostic), `move_log_resets`, `action_counter_error`.
+
+**Not counted** (CloudTrail is the reconciler): calling the real CLI binary by
+path, raw HTTP/curl or agent-written SDK code (the sandbox has no importable
+botocore), the CRT S3 transfer client if the agent opts into it (multipart parts
+happen inside CRT), and an op whose process is killed before it completes (CSM
+reports on completion). The agent runs as root in the sandbox, so it could edit
+the usage log within the same command that made the calls; the harness detects
+any change to lines it has already read. The CONNECT-only egress proxy cannot
+count operations: TLS is opaque to it. Under `aws --debug` the CLI's own log
+shows two extra handler lines naming its monitoring hook.
+
+Tests: `make harness-test` runs `harness/tests/test_actions.py` (offline, fake CLI).

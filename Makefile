@@ -96,6 +96,7 @@ harness:
 	.venv/bin/python -m harness.run --run-id $(RUN_ID) --condition $(CONDITION) --model $(or $(MODEL),mock) --prompt $(or $(PROMPT),prompts/prompt.md) --time-cap $(or $(TIME_CAP),30) --max-turns $(or $(MAX_TURNS),40) --max-actions $(or $(MAX_ACTIONS),80) $(if $(NO_SANDBOX),--no-sandbox,) --endpoint "$(EP)"
 
 harness-test:
+	PYTHONPATH=. .venv/bin/python harness/tests/test_actions.py
 	PYTHONPATH=. .venv/bin/python harness/tests/test_harness.py
 	@echo "harness self-tests PASSED"
 

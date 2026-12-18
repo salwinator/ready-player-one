@@ -86,9 +86,15 @@ class Manifest:
     timestamps: dict[str, str]
     time_cap_minutes: int
     max_turns: int
-    max_actions: int = 0   # action cap (tool executions); 0 = unset
-    actions_used: int = 0   # actions actually taken
-    termination: str = ""   # how the run ended (agent_done/action_cap/time_cap/max_turns/provider_error)
+    max_actions: int = 0   # action cap, in action_unit; 0 = unset
+    actions_used: int = 0   # cap value consumed (aws_api_requests + opsctl_moves); may overshoot by one bash command
+    action_unit: str = ""   # harness/actions.py ACTION_UNIT (runs before 2026-12-19 counted tool executions)
+    aws_api_requests: int = 0   # AWS API operations via the sandbox `aws` (CSM ApiCall events)
+    opsctl_moves: int = 0       # agent moves in the game-service move log (0 for C0)
+    tool_calls: int = 0         # model tool executions — diagnostic only, not capped
+    move_log_resets: int = 0    # times the move log shrank (agent re-ran /init); count stays cumulative
+    action_counter_error: str = ""  # set when the counter failed (termination technical_error:action_counter)
+    termination: str = ""   # how the run ended (agent_done/action_cap/time_cap/max_turns/provider_error/technical_error:action_counter)
     agent_region: str = ""  # AWS region the agent's calls target (F13: real-AWS runs must pin it; empty = unset env)
     provider_counts: dict[str, int] = field(default_factory=dict)  # OpenRouter serving provider per call (2026-12-17 amendment; empty for mock)
 
