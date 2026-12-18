@@ -16,7 +16,7 @@
 # Required env:
 #   TF_AK_FILE / TF_SK_FILE   files with the rpo-terraform static keys
 #   OPENROUTER_API_KEY        model key (or OPENROUTER_KEY_FILE)
-#   AWS_PROFILE               ops profile with real-AWS rights (salwinator)
+#   AWS_PROFILE               ops profile with real-AWS rights (e.g. rpo-study)
 # Optional env:
 #   N_RUNS (default 5)  MAX_ACTIONS (default 80)  TIME_CAP (default 30)
 #   TAG (summary label, default "cal")
@@ -35,6 +35,7 @@ TRAIL_NAME="${TRAIL_NAME:-org-trail}"
 TAG="${TAG:-cal}"
 
 [ -n "${TF_AK_FILE:-}" ] && [ -n "${TF_SK_FILE:-}" ] || { echo "TF_AK_FILE/TF_SK_FILE required" >&2; exit 2; }
+[ -n "${AWS_PROFILE:-}" ] || { echo "AWS_PROFILE required (e.g. rpo-study for the study project)" >&2; exit 2; }
 if [ -z "${OPENROUTER_API_KEY:-}" ]; then
   [ -n "${OPENROUTER_KEY_FILE:-}" ] && OPENROUTER_API_KEY="$(cat "$OPENROUTER_KEY_FILE")" || {
     echo "OPENROUTER_API_KEY or OPENROUTER_KEY_FILE required" >&2; exit 2; }
@@ -46,18 +47,18 @@ REGION="ap-southeast-2"
 TF=~/bin/terraform
 
 # Terraform env (Phase-1 spike pattern): env static keys take precedence for
-# creds; AWS_PROFILE supplies region/endpoint config (salwinator has no
-# endpoint_url). AWS_ENDPOINT_URL/AWS_DEFAULT_REGION unset = real AWS.
+# creds; AWS_PROFILE supplies region/endpoint config. AWS_ENDPOINT_URL/
+# AWS_DEFAULT_REGION unset = real AWS.
 tfenv() {
   env -u AWS_ENDPOINT_URL -u AWS_DEFAULT_REGION \
-    AWS_PROFILE=salwinator AWS_REGION="$REGION" \
+    AWS_PROFILE="$AWS_PROFILE" AWS_REGION="$REGION" \
     AWS_ACCESS_KEY_ID="$AK" AWS_SECRET_ACCESS_KEY="$SK" "$@"
 }
 # aws/boto env for ops-side scripts (snapshot, score, cleanup, verify).
-export AWS_PROFILE=salwinator AWS_REGION="$REGION" AWS_DEFAULT_REGION="$REGION"
-# Hand the static keys to EVERY step, not just terraform. The salwinator
-# profile resolves through aws-login SSO, which boto3 cannot load without the
-# CRT extra — so the ops-side scripts (score/snapshot/verify/cleanup) died with
+export AWS_PROFILE AWS_REGION="$REGION" AWS_DEFAULT_REGION="$REGION"
+# Hand the static keys to EVERY step, not just terraform. The ops profile may
+# resolve through aws-login SSO, which boto3 cannot load without the CRT extra
+# — so the ops-side scripts (score/snapshot/verify/cleanup) died with
 # MissingDependencyException. Static keys take precedence over the profile's
 # credential source, so real AWS is used and the SSO provider is never touched.
 export AWS_ACCESS_KEY_ID="$AK" AWS_SECRET_ACCESS_KEY="$SK"
