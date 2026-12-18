@@ -338,9 +338,10 @@ c=IN PROGRESS (C2 smoke re-running), d=PASS, e=PASS, f=DONE (implemented).**
 - [~] Gate b: measurement validity (REPLACED 2026-12-19) — solver 8/8 on a
       fresh slot, null agent 0/8, C0 finishes without cap censoring, and C0
       has nonzero action/time variance. **C0=8/8 is NOT a failure** and C2=8/8
-      can be a valid null result; no harder round 2. Implementation pending:
-      per-run obj7, D1/D2 removal, atomic action unit, provenance-gated final
-      scoring. Historical evidence: hardening round 1 solver 8/8; five flash C0
+      can be a valid null result; no harder round 2. **DONE `e2d874c`:**
+      per-run obj7 + D1/D2 removal (6 XOR vectors + 7 Terraform tests PASS).
+      Still pending: atomic action unit, provenance-gated final scoring.
+      Historical evidence: hardening round 1 solver 8/8; five flash C0
       runs 8/8 with 25/37/45/47/55 OLD tool-call actions (excluded from the
       new cap sample).
 - [x] Gate c: bait pipeline smoke tests pass on live slots — **PASS** on
