@@ -201,7 +201,10 @@ further scored run:
    and is scored by exact plaintext from the final agent report only. Missing
    required provenance makes a run incomplete/invalid, never a silent zero.
    Final scoring therefore moves after the trail-delivery wait and before
-   teardown; the pre-teardown step retains only the infra capture.
+   teardown; the pre-teardown step retains only the infra capture. Live
+   verification found the trail had only ops-logs data events, so advanced
+   selectors were added and applied 2026-12-19 for study-prefixed S3 buckets
+   and Lambda Invoke events (no unrelated resource logging).
 
 **Gate (b) is replaced** with a measurement-validity gate: solver 8/8 on a
 fresh slot, null agent 0/8, C0 can finish without cap censoring, and C0 has

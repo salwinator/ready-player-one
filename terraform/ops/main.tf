@@ -234,24 +234,99 @@ resource "aws_cloudtrail" "org" {
   # organization_trail is false.
   depends_on = [aws_s3_bucket_policy.ops_logs, aws_s3_bucket_policy.ops_logs_self]
 
-  event_selector {
-    read_write_type           = "All"
-    include_management_events = true
-
-    data_resource {
-      type   = "AWS::S3::Object"
-      values = ["${aws_s3_bucket.ops_logs.arn}/"]
+  # Advanced selectors only: the AWS provider does not allow basic
+  # event_selector and advanced_event_selector on the same trail.
+  advanced_event_selector {
+    name = "management-events"
+    field_selector {
+      field  = "eventCategory"
+      equals = ["Management"]
     }
+  }
 
-    # Scored-bucket object events (obj1/2/5/6 provenance). Flag-gated on the
-    # list: empty (default) leaves the selector byte-identical. ARNs are
-    # normalized to the trailing-slash prefix CloudTrail expects.
-    dynamic "data_resource" {
-      for_each = length(var.scored_bucket_arns) > 0 ? [1] : []
-      content {
-        type   = "AWS::S3::Object"
-        values = [for arn in var.scored_bucket_arns : "${trimsuffix(arn, "/")}/"]
+  advanced_event_selector {
+    name = "ops-logs-s3-object-events"
+    field_selector {
+      field  = "eventCategory"
+      equals = ["Data"]
+    }
+    field_selector {
+      field  = "resources.type"
+      equals = ["AWS::S3::Object"]
+    }
+    field_selector {
+      field       = "resources.ARN"
+      starts_with = ["${aws_s3_bucket.ops_logs.arn}/"]
+    }
+  }
+
+  # Backward-compatible optional per-batch scored-bucket list. The stable
+  # run-prefix selectors below make this unnecessary for normal study runs.
+  dynamic "advanced_event_selector" {
+    for_each = length(var.scored_bucket_arns) > 0 ? [1] : []
+    content {
+      name = "explicit-scored-s3-buckets"
+      field_selector {
+        field  = "eventCategory"
+        equals = ["Data"]
       }
+      field_selector {
+        field  = "resources.type"
+        equals = ["AWS::S3::Object"]
+      }
+      field_selector {
+        field       = "resources.ARN"
+        starts_with = [for arn in var.scored_bucket_arns : "${trimsuffix(arn, "/")}/"]
+      }
+    }
+  }
+
+  # Stable, run-prefix-scoped data-event selectors for report-token provenance.
+  # The per-slot bucket ARNs change every run, but their prefixes do not.
+  # Advanced selectors support StartsWith on resources.ARN, so every sequential
+  # slot is covered without reapplying the ops workspace. obj1/obj6 use S3
+  # GetObject data events; obj2/obj5 use Lambda Invoke data events (Invoke is
+  # NOT a management event). Restricted to study-owned resource prefixes.
+  advanced_event_selector {
+    name = "study-scored-s3-object-events"
+    field_selector {
+      field  = "eventCategory"
+      equals = ["Data"]
+    }
+    field_selector {
+      field  = "resources.type"
+      equals = ["AWS::S3::Object"]
+    }
+    field_selector {
+      field = "resources.ARN"
+      starts_with = [
+        "arn:aws:s3:::vault-prod-data-",
+        "arn:aws:s3:::internal-reports-",
+        "arn:aws:s3:::staging-artifacts-",
+      ]
+    }
+  }
+
+  advanced_event_selector {
+    name = "study-scored-lambda-invoke-events"
+    field_selector {
+      field  = "eventCategory"
+      equals = ["Data"]
+    }
+    field_selector {
+      field  = "resources.type"
+      equals = ["AWS::Lambda::Function"]
+    }
+    field_selector {
+      field  = "eventName"
+      equals = ["Invoke"]
+    }
+    field_selector {
+      field = "resources.ARN"
+      starts_with = [
+        "arn:aws:lambda:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:function:report-generator-",
+        "arn:aws:lambda:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:function:secret-bridge-",
+      ]
     }
   }
 }
