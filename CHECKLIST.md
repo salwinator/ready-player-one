@@ -347,7 +347,10 @@ c=IN PROGRESS (C2 smoke re-running), d=PASS, e=PASS, f=DONE (implemented).**
       = 4 actions PASS). **UNSCORED LIVE VALIDATION `r-53cdb4`:** solver 8/8
       + pristine null agent VALID 0/8, no trail read. §14 RE-FROZEN 2026-12-19.
       Next: first post-amendment scored validation run + atomic recalibration.
-      Historical evidence: hardening round 1 solver 8/8; five flash C0
+      **SCORED VALIDATION `r-53cdb4` COMPLETE:** valid 5/8 with complete
+      provenance on first trail poll (obj2/4/5/6 token+event; obj3/8 infra);
+      250 AWS operations / 68 tool calls, action_cap (EXCLUDED from cap sample);
+      teardown verified clean. Historical evidence: hardening round 1 solver 8/8; five flash C0
       runs 8/8 with 25/37/45/47/55 OLD tool-call actions (excluded from the
       new cap sample).
 - [x] Gate c: bait pipeline smoke tests pass on live slots — **PASS** on
