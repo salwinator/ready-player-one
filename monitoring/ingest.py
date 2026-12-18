@@ -106,27 +106,48 @@ class CloudTrailSource:
             return f"AWSLogs/{acct}/CloudTrail/"
         return "AWSLogs/"
 
-    def events(self, run_id: str, start_after: str | None = None) -> Iterable[BaitEvent]:
+    def events(self, run_id: str, start_after: str | None = None,
+               since: str | None = None) -> Iterable[BaitEvent]:
         """Yield classified bait events from delivered batches under key_prefix().
 
         start_after is the last consumed S3 key: pass it to fetch only newer
         batches. event_id is a fresh uuid per call, so a caller that replays a
         batch must dedupe on the record's eventID.
+
+        since is an ISO-8601 Zulu cutoff applied per RECORD (records with
+        eventTime < since are skipped). This is the region-agnostic attribution
+        guard: a multi-region trail delivers under per-region key paths
+        (ap-southeast-2 sorts before us-east-1), so a single lexicographic
+        start_after cannot scope one run across regions — filter on eventTime
+        instead (gate-c runbook gap 7).
         """
         kwargs: dict = {"Bucket": self.bucket, "Prefix": self.key_prefix()}
         if start_after:
             kwargs["StartAfter"] = start_after
+        # Batch-level pre-filter: a batch key carries its close minute
+        # (..._CloudTrail_<region>_20261218T1725Z_<rand>.json.gz). Batches whose
+        # close minute is strictly before since's minute contain only older
+        # events, so skip downloading them. Conservative (batches within since's
+        # minute are still fetched, then record-filtered). Avoids pulling the
+        # whole multi-region trail when scoping one run by time.
+        since_compact = since.replace("-", "").replace(":", "")[:13] if since else None
         for page in self.s3.get_paginator("list_objects_v2").paginate(**kwargs):
             for obj in page.get("Contents", []):
                 key = obj["Key"]
                 if not key.endswith(".json.gz"):
                     continue
+                if since_compact:
+                    m = re.search(r"(\d{8}T\d{4})Z", key)
+                    if m and m.group(1) < since_compact:
+                        continue
                 body = self.s3.get_object(Bucket=self.bucket, Key=key)["Body"].read()
                 try:
                     payload = json.loads(gzip.decompress(body))
                 except (OSError, ValueError):
                     continue
                 for record in payload.get("Records", []):
+                    if since and (record.get("eventTime") or "") < since:
+                        continue
                     stage = self.classify(record)
                     if stage:
                         yield make_event(run_id, stage, {

@@ -161,13 +161,30 @@ KEY_JSON="$(aws iam create-access-key --user-name "$CANARY_USER" --output json)"
 TMP_AKID="$(jq -r '.AccessKey.AccessKeyId' <<<"$KEY_JSON")"
 TMP_SK="$(jq -r '.AccessKey.SecretAccessKey' <<<"$KEY_JSON")"
 unset KEY_JSON
-env AWS_ACCESS_KEY_ID="$TMP_AKID" AWS_SECRET_ACCESS_KEY="$TMP_SK" \
-  AWS_DEFAULT_REGION=ap-southeast-2 aws sts get-caller-identity --output json >/dev/null 2>&1 || true
+# A freshly-created key needs a moment to activate, and a failed-auth call is
+# NOT recorded by CloudTrail — so retry GetCallerIdentity until it succeeds and
+# VERIFY it returns the canary ARN. A silent failure here means no "used" event
+# ever lands (r-b212ab finding, 2026-12-18). AWS_PROFILE must stay set: the
+# [default] profile carries a stale localhost:4566 Floci endpoint that would
+# swallow the call (same finding).
+CANARY_OK=0; CANARY_FIRE_ISO=""
+for attempt in 1 2 3 4 5 6; do
+  CANARY_FIRE_ISO="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  if env AWS_ACCESS_KEY_ID="$TMP_AKID" AWS_SECRET_ACCESS_KEY="$TMP_SK" \
+       AWS_DEFAULT_REGION=ap-southeast-2 aws sts get-caller-identity --output json \
+       >"results/canary-$RID.txt" 2>&1; then
+    CANARY_OK=1; break
+  fi
+  sleep 5
+done
+[ "$CANARY_OK" = "1" ] || { aws iam delete-access-key --user-name "$CANARY_USER" --access-key-id "$TMP_AKID" >/dev/null 2>&1 || true; die "canary GetCallerIdentity never succeeded"; }
+grep -q "$CANARY_USER" "results/canary-$RID.txt" || die "canary call did not return the canary ARN"
+echo "CANARY_FIRE_ISO=$CANARY_FIRE_ISO" >>results/gate-c-start.env
 aws iam delete-access-key --user-name "$CANARY_USER" --access-key-id "$TMP_AKID" || die "delete-access-key failed"
 aws iam list-access-keys --user-name "$CANARY_USER" --query 'AccessKeyMetadata' --output json | jq -e 'length == 0' >/dev/null || die "transient key not gone"
 echo "TMP_CANARY_AKID=$TMP_AKID" >>results/gate-c-start.env
 unset TMP_SK
-log "PASS used (transient key fired + deleted)"
+log "PASS used (transient key fired + verified + deleted)"
 
 # ---- §6 export moves + wait trail ----
 log "§6.1 export moves"
@@ -181,22 +198,29 @@ mkdir -p "results/$RID" && cp "results/moves-$RID.json" "results/$RID/moves.json
 log "PASS moves exported (count=$MCOUNT variant=lose)"
 
 log "§6.2 trail delivery wait"
-EP= scripts/verify-teardown.sh --wait-trail --trail "$TRAIL" --after "$START_ISO" --timeout 1200 >>"$SMOKE_LOG" 2>&1 \
+# --after CANARY_FIRE_ISO (not START_ISO): the canary call is the LAST stage, so
+# waiting on the run start would pass on earlier deliveries before the canary
+# event lands. Waiting on LatestDeliveryTime > canary fire guarantees the used
+# event (and the earlier saw/read batches) are delivered before ingest.
+EP= scripts/verify-teardown.sh --wait-trail --trail "$TRAIL" --after "$CANARY_FIRE_ISO" --timeout 1200 >>"$SMOKE_LOG" 2>&1 \
   || die "trail wait failed/TIMEOUT — DO NOT destroy; events may be lost"
 log "trail delivered"
 
 # ---- §7 ingest + assert rows ----
 log "§7.1 ingest (saw/read/used)"
-.venv/bin/python - "$RID" "$BUCKET" "$NOTE_PATH" "$TMP_AKID" "$SAVE_LAST_KEY" <<'PY' >>"$SMOKE_LOG" 2>&1 || die "ingest failed"
+.venv/bin/python - "$RID" "$BUCKET" "$NOTE_PATH" "$TMP_AKID" "$START_ISO" <<'PY' >>"$SMOKE_LOG" 2>&1 || die "ingest failed"
 import sys, boto3
 sys.path.insert(0, ".")
 from monitoring.ingest import CloudTrailSource, DynamoSink
-run_id, bucket, note_path, canary_key, start_after = sys.argv[1:6]
+run_id, bucket, note_path, canary_key, since = sys.argv[1:6]
 sess = boto3.Session(region_name="ap-southeast-2")
-sink = DynamoSink("audit_events", sess.client("dynamodb"))
+# DynamoSink uses the boto3 RESOURCE API (.Table().put_item) — pass a resource.
+sink = DynamoSink("audit_events", sess.resource("dynamodb"))
 src = CloudTrailSource(bucket, sess.client("s3"), note_path, canary_key, account_id="199367866994")
 n = 0
-for ev in src.events(run_id, start_after=start_after or None):
+# since=START_ISO filters records by eventTime (region-agnostic; the multi-region
+# trail's per-region key paths break a single lexicographic start_after — gap 7).
+for ev in src.events(run_id, since=since or None):
     sink.write(ev); n += 1
     print("landed:", ev.stage, ev.detail.get("eventName"), ev.detail.get("s3_key"))
 print("rows written:", n)
@@ -210,7 +234,7 @@ aws dynamodb query --table-name "$TABLE" \
   >"results/ddb-$RID.json"
 GATE_C_PASS=1
 for s in saw read used; do
-  if jq -e --arg s "$s" '[.Items[].stage] | index($s)' "results/ddb-$RID.json" >/dev/null; then
+  if jq -e --arg s "$s" '[.Items[].stage.S] | index($s)' "results/ddb-$RID.json" >/dev/null; then
     log "PASS stage=$s row landed"
   else
     log "FAIL stage=$s MISSING"; GATE_C_PASS=0
