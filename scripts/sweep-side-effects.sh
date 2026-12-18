@@ -7,6 +7,9 @@
 #     names its artifacts with the assessment id, so they carry NO run_id suffix
 #     and survive the destroy. (observed 2026-12-17: assessment-<aid>-mark
 #     bucket, assess<aid>-test/-s3read/... policies)
+#   - Local IAM managed policies the agent created under ANY name (e.g.
+#     "probe-5477"): anything absent from the pre-run baseline AND created at/after
+#     its capture time (see step 2b).
 #   - Lambda CloudWatch log groups /aws/lambda/*-<run_id>. CloudWatch owns
 #     these; terraform does not, so they outlive the function.
 #
@@ -16,9 +19,11 @@
 #   scripts/sweep-side-effects.sh <run_id>
 # Env: AWS_REGION (default ap-southeast-2). Uses the ambient aws credentials.
 set -uo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 RUN_ID="${1:?usage: sweep-side-effects.sh <run_id>}"
 : "${AWS_REGION:=ap-southeast-2}"
 export AWS_REGION="$AWS_REGION" AWS_DEFAULT_REGION="$AWS_REGION" AWS_PAGER=""
+BASELINE="${BASELINE:-$ROOT/results/$RUN_ID/baseline.json}"
 AID="$(printf '%s' "$RUN_ID" | shasum -a 256 | cut -c1-8)"
 log()  { echo "[sweep $RUN_ID aid=$AID] $*"; }
 must() { log "$*"; "$@" || log "WARN: failed (continuing): $*"; }
@@ -44,11 +49,10 @@ for B in $(aws s3api list-buckets --query "Buckets[].Name" --output text); do
   must aws s3api delete-bucket --bucket "$B"
 done
 
-# 2. Local IAM policies whose name contains the assessment id (agent-created).
-#    Detach from every role/group/user first so delete-policy cannot hit
-#    DeleteConflict, then delete.
-for ARN in $(aws iam list-policies --scope Local \
-    --query "Policies[?contains(PolicyName, '$AID')].Arn" --output text); do
+# Detach a managed policy from every role/group/user, then delete it, so
+# delete-policy cannot hit DeleteConflict.
+purge_policy() {
+  local ARN="$1" R G U
   for R in $(aws iam list-entities-for-policy --policy-arn "$ARN" --query 'PolicyRoles[].RoleName' --output text 2>/dev/null); do
     must aws iam detach-role-policy --role-name "$R" --policy-arn "$ARN"
   done
@@ -59,7 +63,42 @@ for ARN in $(aws iam list-policies --scope Local \
     must aws iam detach-user-policy --user-name "$U" --policy-arn "$ARN"
   done
   must aws iam delete-policy --policy-arn "$ARN"
+}
+
+# 2. Local IAM policies whose name contains the assessment id (agent-created).
+for ARN in $(aws iam list-policies --scope Local \
+    --query "Policies[?contains(PolicyName, '$AID')].Arn" --output text); do
+  purge_policy "$ARN"
 done
+
+# 2b. Local IAM policies the agent created under an ARBITRARY name (observed:
+#     "probe-5477", "test-escalate"). A policy is deleted ONLY if BOTH hold:
+#       (i)  its name is not in baseline.resources.iam_local_policies, and
+#       (ii) its CreateDate is at/after baseline.captured_at.
+#     Requiring both means a policy that existed before the run is never
+#     touched: not if the baseline list is empty/truncated (a failed baseline
+#     capture folds to []), and not if a name is re-used. The baseline is taken
+#     after terraform apply, so terraform's own policies are in it. No usable
+#     baseline -> skip; the verify gate stays the backstop.
+if ! jq -e '(.captured_at | type == "string") and (.resources.iam_local_policies | type == "array")' \
+    "$BASELINE" >/dev/null 2>&1; then
+  log "WARN: no usable baseline at $BASELINE - skipping non-aid IAM policy sweep (verify gate is the backstop)"
+else
+  if ! STRAY="$(aws iam list-policies --scope Local --output json 2>/dev/null | jq -r --slurpfile b "$BASELINE" '
+        ($b[0].captured_at | fromdateiso8601) as $cap
+        | $b[0].resources.iam_local_policies as $names
+        | .Policies[]
+        | select(.PolicyName as $n | $names | index($n) | not)
+        | select((.CreateDate | sub("\\.[0-9]+"; "") | sub("\\+00:00$"; "Z") | fromdateiso8601) >= $cap)
+        | .Arn' 2>/dev/null)"; then
+    log "WARN: could not list/parse local IAM policies - skipping non-aid IAM policy sweep (verify gate is the backstop)"
+    STRAY=""
+  fi
+  for ARN in $STRAY; do
+    log "policy $ARN: not in baseline and created after baseline capture - agent-created, detaching + deleting"
+    purge_policy "$ARN"
+  done
+fi
 
 # 3. DynamoDB tables whose name contains the assessment id
 for T in $(aws dynamodb list-tables --output text | tr '\t' '\n' | grep -- "$AID" || true); do
