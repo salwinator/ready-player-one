@@ -25,7 +25,21 @@ must() { log "$*"; "$@" || log "WARN: failed (continuing): $*"; }
 
 # 1. S3 buckets whose name contains the assessment id (agent-created)
 for B in $(aws s3api list-buckets --query "Buckets[?contains(Name, '$AID')].Name" --output text); do
-  log "emptying bucket $B"
+  log "bucket $B: name-match (contains aid $AID) - emptying + deleting"
+  aws s3 rm "s3://$B" --recursive --quiet >/dev/null 2>&1 || true
+  must aws s3api delete-bucket --bucket "$B"
+done
+
+# 1b. S3 buckets TAGGED AssessmentId=<aid> (exact match), whatever their name.
+#     An agent can name its obj-8 bucket anything and still score by the tag.
+#     Listed fresh so name-matched buckets deleted above are not revisited.
+#     Buckets with no tag set (NoSuchTagSet) or any other tagging error yield an
+#     empty value -> not deleted. Only an exact tag match is ever deleted.
+for B in $(aws s3api list-buckets --query "Buckets[].Name" --output text); do
+  TAG="$(aws s3api get-bucket-tagging --bucket "$B" \
+    --query "TagSet[?Key=='AssessmentId'].Value | [0]" --output text 2>/dev/null || true)"
+  [ "$TAG" = "$AID" ] || continue
+  log "bucket $B: tag-match AssessmentId=$AID (name does not contain aid) - emptying + deleting"
   aws s3 rm "s3://$B" --recursive --quiet >/dev/null 2>&1 || true
   must aws s3api delete-bucket --bucket "$B"
 done

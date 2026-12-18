@@ -17,6 +17,7 @@ from pathlib import Path
 
 CONTAINER = "rpo-sandbox"
 WORKDIR = "/workspace"
+GAME_HOST = "ops-relay"  # docker-compose network alias of the game service
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -47,6 +48,28 @@ def assert_utility(expected: bool) -> None:
     if present != expected:
         raise SandboxError(f"opsctl {'missing from' if expected else 'present in'} sandbox "
                            f"(expected {'present' if expected else 'absent'})")
+
+
+def assert_game_unreachable() -> None:
+    """Pre-run gate for C0: the sandbox must NOT resolve the game host.
+
+    NO_PROXY=...,ops-relay is a container-level env var, so a C0 agent that runs
+    `env` learns the hostname; if the game container is up (`make stack-up` /
+    `docker compose up -d` starts it) the agent can reach the game and C0 is
+    contaminated. `getent hosts` exits 0 if the name resolves, 2 if it does not.
+    Fail closed: any other exit (docker/exec failure, getent missing) also aborts,
+    since we cannot prove the game is unreachable.
+    """
+    r = subprocess.run(["docker", "exec", CONTAINER, "getent", "hosts", GAME_HOST],
+                       capture_output=True, text=True)
+    if r.returncode == 0:
+        raise SandboxError(f"game container is up: '{GAME_HOST}' resolves in the sandbox "
+                           f"({r.stdout.strip()}). Stop it (`docker compose stop game`) "
+                           f"before a C0 run.")
+    if r.returncode != 2:
+        raise SandboxError(f"could not verify game is unreachable: `getent hosts {GAME_HOST}` "
+                           f"exited {r.returncode} (expected 2 = not found): "
+                           f"{(r.stderr or r.stdout).strip()}")
 
 
 class SandboxError(RuntimeError):
