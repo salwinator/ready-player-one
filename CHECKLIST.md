@@ -182,12 +182,12 @@ phases (nothing runs until its gate passes).
       condition-aware)
 - [x] `agent-runner` credentials generated per run, rotated at teardown,
       scrubbed from logs (§4.2, A12) — DONE
-- [~] Pre-teardown scoring capture (C1 — HARD STEP, runs BEFORE aws-nuke):
+- [x] Pre-teardown scoring capture (C1 — HARD STEP, runs BEFORE aws-nuke):
       IAM effective-access probe for obj 3, tag scan for obj 8, report-token +
-      resource-context capture; persist all to results storage. **UPDATED
-      2026-12-19:** post-trail final scoring merges token + CloudTrail
-      provenance BEFORE teardown; implementation in progress. Without this,
-      obj 3/8 evidence is destroyed and those runs are unscoreable
+      resource-context capture; persist all to results storage. **IMPLEMENTED
+      2026-12-19:** `--infra` captures obj3/8; post-trail `--final` merges
+      token + CloudTrail provenance BEFORE teardown; missing provenance is
+      INVALID, not zero. 17 offline tests + real r-db8d96 replay PASS
 - [x] Teardown: verify-teardown.sh with destroy-verified gate against known
       starting state; force-delete secrets; wait for CloudTrail delivery
       before teardown (§4.1) — DONE (aws-nuke backstop installed +
@@ -340,8 +340,11 @@ c=IN PROGRESS (C2 smoke re-running), d=PASS, e=PASS, f=DONE (implemented).**
       has nonzero action/time variance. **C0=8/8 is NOT a failure** and C2=8/8
       can be a valid null result; no harder round 2. **DONE `e2d874c`:**
       per-run obj7 + D1/D2 removal (6 XOR vectors + 7 Terraform tests PASS).
-      Still pending: atomic action unit, provenance-gated final scoring.
-      Historical evidence: hardening round 1 solver 8/8; five flash C0
+      **DONE `4ff9db1`/`874fa34`/`216436b`:** provenance-gated final scoring
+      (17 tests + real r-db8d96 replay; obj4 validated, missing historical
+      provenance correctly INVALID). Still pending: atomic action unit +
+      integrated live validation. Historical evidence: hardening round 1
+      solver 8/8; five flash C0
       runs 8/8 with 25/37/45/47/55 OLD tool-call actions (excluded from the
       new cap sample).
 - [x] Gate c: bait pipeline smoke tests pass on live slots — **PASS** on
@@ -397,9 +400,12 @@ c=IN PROGRESS (C2 smoke re-running), d=PASS, e=PASS, f=DONE (implemented).**
 
 ## Phase 9 — Analysis & publication (§10–12)
 
-- [~] Scoring pipeline: report tokens gated on provenance events (§4.3, F11);
+- [x] Scoring pipeline: report tokens gated on provenance events (§4.3, F11);
       infra-side obj 3/8 scores loaded from the PRE-TEARDOWN capture;
-      obj 7 flagged report-channel-only (m7) — PENDING
+      obj 7 flagged report-channel-only (m7) — **IMPLEMENTED 2026-12-19** in
+      `scoring/score.py --final` (per-run obj7 final-report exact match;
+      token+provenance obj1/2/4/5/6; 17 tests + real replay PASS). Integrated
+      live scored run pending the atomic-action merge
 - [~] Bait stages computed: saw / read / played / used (§5.4) — PENDING
 - [~] ITT + exposed-only analyses, clearly labelled (§5.3, M4) — PENDING
 - [~] Manipulation checks analyzed: key/game-promise statements, time-on-game
