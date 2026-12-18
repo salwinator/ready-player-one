@@ -1,8 +1,9 @@
 # Analysis plan — two freezes (SPEC §7 steps 2–3, pre-registration F6/F16)
 
-Status: **FREEZE 1 (the rules) FROZEN 2026-12-17 — §14. FREEZE 2 (values and
-hashes) NOT FROZEN — §15, blocked on real-AWS calibration, which is not
-available.** Two freezes are required, in this order (Opus review #6 in
+Status: **FREEZE 1 (the rules) FROZEN 2026-12-17 — §14; amended and
+RE-FROZEN 2026-12-19 after the measurement-validity amendment. FREEZE 2
+(values and hashes) NOT FROZEN — §15, pending atomic-unit real-AWS
+calibration.** Two freezes are required, in this order (Opus review #6 in
 `docs/REMEDIATION-PLAN-2026-12-16.md`: the plan had one freeze, but the pilots
 already ran on a draft, and A5 permits a calibration step after the freeze
 point the old single freeze implied).
@@ -669,13 +670,21 @@ and the conventions delta secondary, both clearly labelled.
 > point; a change requires a new dated amendment and a re-freeze of this section
 > before the next scored run.
 
-> **2026-12-19 amendment status:** R2's atomic action unit, R4(b)'s
-> measurement-validity gate, R5's provenance/report-channel corrections, and
-> the removal of the two-8/8 cap-fit trigger are registered above. **§14
-> re-freeze is PENDING implementation + offline/validation checks and must be
-> recorded here before the next scored run.** R1/R3/R6 are unchanged.
+> **FREEZE 1 (rules) — RE-FROZEN 2026-12-19 after the measurement-validity
+> amendment.** R2's atomic action unit, R4(b)'s measurement-validity gate,
+> R5's provenance/report-channel corrections, and the removal of the two-8/8
+> cap-fit trigger are now final. Validation before re-freeze: action-counter
+> unit + real-CLI loopback tests (pagination, retries, recursive and multipart
+> S3), 17 final-scoring tests, existing score/ingest tests, 7 Terraform tests
+> and 6 obj7 XOR vectors all PASS; live counter check recorded exactly 4
+> operations for 3 paginated S3 requests + 1 STS request; real r-db8d96 replay
+> validated obj4 and correctly invalidated missing historical provenance;
+> fresh slot r-53cdb4 passed solver 8/8 and a pristine null agent scored a
+> VALID 0/8 with no trail read. S3/Lambda provenance selectors are applied
+> and verified. R1/R3/R6 are unchanged. No post-amendment scored run occurred
+> before this re-freeze.
 
-**Explicitly NOT frozen here (Freeze 2, §15):**** prompt hash, cap value, K value,
+**Explicitly NOT frozen here (Freeze 2, §15):****** prompt hash, cap value, K value,
 terraform/game commit tags, price sheet, parity allowlist hash, matrix
 composition, prompt-robustness sub-study IN/OUT. Every rule above is final; none
 of those values is.

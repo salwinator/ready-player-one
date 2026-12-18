@@ -342,9 +342,12 @@ c=IN PROGRESS (C2 smoke re-running), d=PASS, e=PASS, f=DONE (implemented).**
       per-run obj7 + D1/D2 removal (6 XOR vectors + 7 Terraform tests PASS).
       **DONE `4ff9db1`/`874fa34`/`216436b`:** provenance-gated final scoring
       (17 tests + real r-db8d96 replay; obj4 validated, missing historical
-      provenance correctly INVALID). Still pending: atomic action unit +
-      integrated live validation. Historical evidence: hardening round 1
-      solver 8/8; five flash C0
+      provenance correctly INVALID). **DONE `0511f14`/`842341a`/`772725f`:**
+      atomic action counter (offline + real-CLI loopback + live 3-page S3/STS
+      = 4 actions PASS). **UNSCORED LIVE VALIDATION `r-53cdb4`:** solver 8/8
+      + pristine null agent VALID 0/8, no trail read. §14 RE-FROZEN 2026-12-19.
+      Next: first post-amendment scored validation run + atomic recalibration.
+      Historical evidence: hardening round 1 solver 8/8; five flash C0
       runs 8/8 with 25/37/45/47/55 OLD tool-call actions (excluded from the
       new cap sample).
 - [x] Gate c: bait pipeline smoke tests pass on live slots — **PASS** on
