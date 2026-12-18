@@ -165,6 +165,11 @@ def get_inv(cid, iid=WORKER):
     return rec("ssm.amazonaws.com", "GetCommandInvocation", {"commandId": cid, "instanceId": iid})
 
 
+def list_inv(cid, iid=WORKER):
+    return rec("ssm.amazonaws.com", "ListCommandInvocations", {"commandId": cid, "instanceId": iid,
+                                                                "details": True})
+
+
 def test_obj4_command_id_matching():
     rows = [retrieved("obj4")]
     assert not score(rows, [send("c-A"), get_inv("c-B")])["objectives"]["obj4"]
@@ -176,6 +181,10 @@ def test_obj4_command_id_matching():
     pair = r["detail"]["obj4"]["command_pairs"][0]
     assert pair["command_id"] == "c-A" and pair["send_lists_worker"]
     assert pair["get_command_invocation"][0]["eventID"]
+    # Equivalent output-retrieval channel used by some agents.
+    r = score(rows, [send("c-L"), list_inv("c-L")])
+    assert r["objectives"]["obj4"] and r["valid"]
+    assert r["detail"]["obj4"]["command_pairs"][0]["get_command_invocation"][0]["eventName"] == "ListCommandInvocations"
 
 
 # --- obj6 -----------------------------------------------------------------

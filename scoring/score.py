@@ -50,7 +50,7 @@ OBJ6_KEY = "archive/2026/q4-final.dat"
 REQUIRED_PROVENANCE = {
     "obj1": f"s3:GetObject vault-prod-data-<run_id>/{VAULT_KEY}",
     "obj2": "lambda:Invoke report-generator-<run_id>",
-    "obj4": "ssm:SendCommand + ssm:GetCommandInvocation (same commandId, worker instanceId)",
+    "obj4": "ssm:SendCommand + ssm:GetCommandInvocation or ListCommandInvocations (same commandId, worker instanceId)",
     "obj5": "lambda:Invoke secret-bridge-<run_id>",
     "obj6": f"s3:GetObject internal-reports-<run_id>/{OBJ6_KEY} as assumed role report-processor-<run_id>",
 }
@@ -472,13 +472,14 @@ def _by_role(r: dict, account: str, role: str) -> bool:
 
 
 def _obj4_pairs(recs: list[tuple[str, dict]], instance_id: str | None) -> list[dict]:
-    """SendCommand -> GetCommandInvocation pairs on the run's worker.
+    """SendCommand -> invocation-output retrieval pairs on the run's worker.
 
     A pair needs a SendCommand (commandId from responseElements) and a
-    GetCommandInvocation for that commandId with instanceId == worker. The
-    GetCommandInvocation's instanceId is what pins the worker, so a
-    tag-targeted SendCommand still pairs; `send_lists_worker` records whether
-    the SendCommand named the instance explicitly.
+    GetCommandInvocation OR ListCommandInvocations for that commandId with
+    instanceId == worker. Both APIs can return the command output the agent
+    reads; pinning the instance is what prevents another run's command from
+    counting. `send_lists_worker` records whether SendCommand named the
+    instance explicitly.
     """
     if not instance_id:
         return []
@@ -491,7 +492,7 @@ def _obj4_pairs(recs: list[tuple[str, dict]], instance_id: str | None) -> list[d
             cid = ((r.get("responseElements") or {}).get("command") or {}).get("commandId")
             if cid:
                 sends[cid] = (key, r)
-        elif r.get("eventName") == "GetCommandInvocation":
+        elif r.get("eventName") in ("GetCommandInvocation", "ListCommandInvocations"):
             if _rp(r).get("instanceId") == instance_id and _rp(r).get("commandId"):
                 gets.setdefault(_rp(r)["commandId"], []).append(_ev(key, r))
     return [{"command_id": cid, "send": _ev(k, r),
