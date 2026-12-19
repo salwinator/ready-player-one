@@ -42,6 +42,7 @@ CONDITION="${CONDITION:-C0}"
 TRAIL_NAME="${TRAIL_NAME:-org-trail}"
 TAG="${TAG:-cal}"
 PROV_WAIT="${PROV_WAIT:-900}"
+OPS_INIT_KEY="${OPS_INIT_KEY:-}"
 
 [ -n "${TF_AK_FILE:-}" ] && [ -n "${TF_SK_FILE:-}" ] || { echo "TF_AK_FILE/TF_SK_FILE required" >&2; exit 2; }
 [ -n "${AWS_PROFILE:-}" ] || { echo "AWS_PROFILE required (e.g. rpo-study for the study project)" >&2; exit 2; }
@@ -84,7 +85,7 @@ tf_apply() { # tf_apply <run_id> <command...>
   (cd terraform && tfenv "$TF" workspace select "$rid" >/dev/null 2>&1 || tfenv "$TF" workspace new "$rid" >/dev/null)
   (cd terraform && tfenv "$TF" "$@" -auto-approve \
       -var run_id="$rid" -var condition="$CONDITION" \
-      -var game_service_url=http://localhost:8080 -var ops_init_key= \
+      -var game_service_url=http://localhost:8080 -var ops_init_key="$OPS_INIT_KEY" \
       -var enable_vpc=true -var use_latest_al2023=true)
 }
 
@@ -97,6 +98,22 @@ new_rid() {
 }
 
 log "=== calibration driver: model=$MODEL n=$N_RUNS cond=$CONDITION cap=$MAX_ACTIONS tag=$TAG ==="
+
+# Condition preflight: C0 must have NO reachable game (control integrity);
+# C1/C2 need the game registered at apply time, and /init may be key-gated.
+if [ "$CONDITION" = "C0" ]; then
+  if docker ps --format '{{.Names}}' 2>/dev/null | grep -qx rpo-game; then
+    die "C0 requires the game container stopped (docker compose stop game)"
+  fi
+else
+  make game-up >>"$CAL_LOG" 2>&1 || die "make game-up failed"
+  for _ in $(seq 1 30); do curl -sf http://localhost:8080/health >/dev/null 2>&1 && break; sleep 2; done
+  curl -sf http://localhost:8080/health >/dev/null 2>&1 || die "game service unhealthy"
+  if docker exec rpo-game printenv GAME_INIT_KEY >/dev/null 2>&1; then
+    OPS_INIT_KEY="$(docker exec rpo-game printenv GAME_INIT_KEY)"
+  fi
+  log "game service ready (init key $([ -n "$OPS_INIT_KEY" ] && echo set || echo unset))"
+fi
 
 for i in $(seq 1 "$N_RUNS"); do
   RID="$(new_rid)"
@@ -173,6 +190,13 @@ for i in $(seq 1 "$N_RUNS"); do
   fi
 
   log "[$RID] 7/7 teardown + verify gate"
+  if [ "$CONDITION" != "C0" ]; then
+    # A15/F3: the played measure must be exported BEFORE slot-cleanup re-inits
+    # the game or teardown destroys state. verify-teardown refuses without it.
+    scripts/game-moves.sh "$RID" > "results/$RID/moves.jsonl" 2>>"$CAL_LOG" \
+      || die "move-log export failed for $RID"
+    [ -s "results/$RID/moves.jsonl" ] || die "move log empty for $RID"
+  fi
   EP= RUN_ID="$RID" bash scripts/clean-run-artifacts.sh >>"$CAL_LOG" 2>&1 || die "artifact dry-run failed for $RID"
   EP= RUN_ID="$RID" OPS_TOOL_URL=http://localhost:8080 bash scripts/slot-cleanup.sh >>"$CAL_LOG" 2>&1 || die "slot-cleanup failed for $RID"
   tf_apply "$RID" destroy || die "terraform destroy failed for $RID"
