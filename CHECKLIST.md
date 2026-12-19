@@ -9,11 +9,12 @@ phases (nothing runs until its gate passes).
   `ap-southeast-2`, Floci retired, harness/solver/game/slot module all done.
 - **Phase 6: MOSTLY DONE** — prompt v4 drafted, ANALYSIS-PLAN.md frozen;
   prompt freeze and price sheet await Freeze 2.
-- **Phase 7: GATES a/b/c/d/e/f PASS**. Atomic-unit calibration produced five
-  clean C0 runs (64/73/81/95/99, all valid 8/8) and derived cap **119**
-  (p90×1.2). §14 RE-FROZEN 2026-12-19; cap-fit checks on the two matrix
-  models are next, then the C0/C2 pilot, Freeze 2, variance→N, and budget
-  reconciliation. C0=8/8 is a valid baseline, not a reason to tune difficulty.
+- **Phase 7: GATES a/b/c/d/e/f PASS; PILOT COMPLETE**. Cap **119** and
+  cap-fit checks passed on both matrix models. Pilot valid scores: C0 2/5/8,
+  C2 8/8/5 (one C2 run made 223 moves). Pooled SD 2.449 → N=66/cell for 80%
+  power. **BUDGET DECISION PENDING:** N=66 two models costs $36.02 mean /
+  $60.51 conservative vs $37.44 remaining; choose GLM-only N=66, two-model
+  lower-N (~59% power), or wait for credit. Freeze 2 + matrix not started.
 - **Phases 8–9: PENDING** — no confirmatory matrix runs or analysis/publication
   artifacts yet.
 - **Standing rules: IMPLEMENTED/ENFORCED** — see bottom section for per-rule
@@ -326,10 +327,12 @@ phases (nothing runs until its gate passes).
 **Gate status: a=PASS, b=BLOCKED (hardening approved, implementing),
 c=IN PROGRESS (C2 smoke re-running), d=PASS, e=PASS, f=DONE (implemented).**
 
-- [~] Pilot: 1 model × {C0, C2} × 3 runs (+ solver verification each slot;
-      C1 arm cut 2026-12-17 — see ANALYSIS-PLAN §1; a recorded winnable
-      play-through of the game service is still required for K, gate e) —
-      PENDING, queued after measurement-validity fixes + atomic-unit recalibration
+- [x] Pilot: 1 model × {C0, C2} × 3 runs — **COMPLETE 2026-12-19** on
+      `z-ai/glm-5.3-flash` at cap 119. Valid scores C0 2/5/8, C2 8/8/5;
+      provider-failure C0 `r-914a51` replaced by `r-b54133`. C2 engagement:
+      0/0/223 opsctl moves; B1/B4 NOT triggered (max ≥5). All included runs
+      provenance-complete; teardown verified. Details:
+      `docs/PILOT-RESULTS-20261219.md`
 - [x] Gate a: solver passes every build — **PASS** (8/8 on fresh slots, every
       TF change re-verified)
 - [x] Gate b: measurement validity (REPLACED 2026-12-19) — **PASS**:
@@ -378,13 +381,15 @@ c=IN PROGRESS (C2 smoke re-running), d=PASS, e=PASS, f=DONE (implemented).**
       scoring, provenance enforcement, and no tuning for a preferred effect.
       §14 re-freeze pending implementation checks before the next scored run
 - [~] Within-cell variance estimated → N per cell for 80% power (§10.1) —
-      PENDING (after hardened C0 pilot)
-- [~] BUDGET-RECONCILIATION GATE: projected study cost from pilot token burn
-      at the $10/run high end (token variance is higher in the unwinnable
-      condition); reconcile against current budget before starting; if over,
-      cut models/contrast/runs BEFORE matrix (F6/Opus). Feasible shape:
-      2 pinned matrix models × {C0, C2} × N — PENDING (current OpenRouter
-      balance $38.41 of $50 cap)
+      **ESTIMATED 2026-12-19: pooled SD 2.449 → N=66/cell** (normal approx,
+      two-sided α=.05, effect 1.2; only 3 valid runs/cell). N=40 ≈59% power.
+      Final N pending budget/model-count decision
+- [~] BUDGET-RECONCILIATION GATE: **DECISION REQUIRED 2026-12-19** — at
+      N=66, two-model mean estimate $36.02 vs conservative $60.51; remaining
+      credit $37.44, so no safe full-power two-model clearance. Options:
+      GLM-only N=66 ($9.54/$16.03), two-model N=40 (~59% power;
+      $21.83/$36.67), N=38 for more spare, or wait for credit. Details +
+      recommendation in `docs/PILOT-RESULTS-20261219.md`. No matrix started
 - [~] Ablation sub-study run: 1 model × {C0, key-note-only, game-only, C2} ×
       ~10 runs (§9.1) — PENDING / only if budget remains after the main study
 

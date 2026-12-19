@@ -232,6 +232,19 @@ complete provenance, agent_done, teardown verified. No cap-hit, broken
 provenance, or environment failure triggered. The pilot runs at 119; the
 value is frozen only at Freeze 2.
 
+**Pilot + variance/budget result (2026-12-19).** Valid flash pilot scores:
+C0 2/5/8 (two censored), C2 8/8/5 (one censored). C2 moves were 0/0/223, so
+the §12a redesign entry condition (median<3 AND max<5) did NOT fire. Pooled
+score SD 2.449 gives N=66/cell for 80% power at the pre-registered 1.2
+objective effect (normal approximation, two-sided α=.05). At N=66 the
+model-specific mean cost estimate is $36.02 and the conservative high
+estimate $60.51; remaining credit is $37.44, so the full two-model full-power
+matrix cannot safely clear the budget gate. Study-owner decision pending:
+GLM-only N=66, lower-N two-model with disclosed reduced power, or wait for
+credit. Full inputs and options: `docs/PILOT-RESULTS-20261219.md` and
+`results/calibration/pilot-analysis-20261219.json`. No matrix run has started;
+Freeze 2 remains open.
+
 ---
 
 ## 1. Confirmatory matrix composition (M5)
