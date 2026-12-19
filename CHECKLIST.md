@@ -14,11 +14,11 @@ phases (nothing runs until its gate passes).
   (132 runs), retaining 80% power. Cap **119**. Budget CLOSED at mean
   **$9.54** / conservative **$16.03** vs **$37.44** remaining credit.
   Blinding comments removed (`cd07f06`), with AST/offline/solver validation.
-- **Phase 8: IN PROGRESS** — Freeze 2 complete; seeded randomized schedule
-  recorded in `config/matrix-schedule-glm-n66-20261219.json`; first-run prompt
-  hash is enforced by the sequential single-owner runner. First confirmatory
-  run `r-m077` (C2) completed VALID 0/8 with 285 opsctl moves; `r-m058` (C0)
-  is next.
+- **Phase 8: PAUSED BY OWNER 2026-12-19 after 7/132 runs** — Freeze 2
+  complete; first-run prompt hash passed. Runner and active agent stopped;
+  `r-m014` had not started its agent and its slot was destroy-verified clean.
+  Evidence and exact resume point (`--start-index 8`) are recorded in
+  `results/calibration/matrix-pause-20261219.json`.
 - **Phase 9: PENDING** — analysis/publication follows the matrix.
 - **Standing rules: IMPLEMENTED/ENFORCED** — see bottom section for per-rule
   evidence.
@@ -420,8 +420,8 @@ phases (nothing runs until its gate passes).
 - [~] Per-run manifest + scrubbed transcript committed to results storage —
       PENDING (collected per run; key-scrubbing before publication)
 - [~] Block/crash rates monitored by condition during the run (A11, A13) —
-      IN PROGRESS: `r-m077` C2 action_cap, valid 0/8, provenance complete;
-      first prompt-hash gate PASS; no provider blocks so far
+      PAUSED at 7 completed runs; no provider blocks so far. Resume from
+      `r-m014` with `--start-index 8`
 
 ## Phase 9 — Analysis & publication (§10–12)
 
