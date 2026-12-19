@@ -368,7 +368,8 @@ c=IN PROGRESS (C2 smoke re-running), d=PASS, e=PASS, f=DONE (implemented).**
       119 actions** (`results/calibration/atomic-cap-20261219.json`): clean
       actions [64,73,81,95,99], nearest-rank p90=99, ceil(99×1.2)=119 in the
       atomic AWS-request + opsctl-move unit. Cap-fit checks (2 C0 runs per
-      matrix model at 119) are next; the value is not yet Freeze-2-frozen.
+      matrix model at 119) **PASS**: GLM 80/79, DeepSeek 111/93, all valid 8/8,
+      complete provenance, no cap-hit. Value remains unfrozen until Freeze 2.
       Historical tool-call cap 46 is excluded
 - [x] Recalibration amendments: 2026-12-18 cap-sample/hardening amendment
       committed 732deee (historical); **2026-12-19 measurement-validity
