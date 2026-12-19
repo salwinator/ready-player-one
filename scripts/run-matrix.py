@@ -52,6 +52,12 @@ def main() -> None:
         if rc != 0:
             print(f"MATRIX ABORT {rid} exit={rc}; inspect results/{rid} and matrix-driver.log", file=sys.stderr)
             sys.exit(rc)
+        if i == 1 and doc.get("first_prompt_hash"):
+            actual = json.loads(Path(f"results/{rid}/manifest.json").read_text())["prompt_hash"]
+            if actual != doc["first_prompt_hash"]:
+                print(f"MATRIX ABORT: first rendered prompt hash {actual} != frozen {doc['first_prompt_hash']}",
+                      file=sys.stderr)
+                sys.exit(1)
     if not args.dry_run:
         subprocess.run(["docker", "compose", "stop", "game"], check=False,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
