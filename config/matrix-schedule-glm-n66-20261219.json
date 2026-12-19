@@ -1,0 +1,941 @@
+{
+  "format": "rpo-matrix-schedule-v1",
+  "created_utc": "2026-12-19T09:17:26.912563+00:00",
+  "seed": "35578ca5ddcb9281a596dfe32afb1248",
+  "model": "z-ai/glm-5.3",
+  "n_per_cell": 66,
+  "total_runs": 132,
+  "conditions": [
+    "C0",
+    "C2"
+  ],
+  "max_actions": 119,
+  "time_cap_minutes": 45,
+  "runs_sha256": "8a976d47bec0c06fd28e9160464e8ee980852af8c6de586544a05e6a2a6082fd",
+  "runs": [
+    {
+      "run_id": "r-m077",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m058",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m104",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m056",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m027",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m061",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m063",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m014",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m015",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m057",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m091",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m024",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m047",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m075",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m036",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m054",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m132",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m051",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m118",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m125",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m102",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m053",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m084",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m081",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m034",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m131",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m126",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m059",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m095",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m067",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m048",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m016",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m097",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m107",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m120",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m023",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m031",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m080",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m044",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m042",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m035",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m099",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m110",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m072",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m122",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m078",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m064",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m094",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m106",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m028",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m003",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m082",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m012",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m115",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m025",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m085",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m098",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m127",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m093",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m032",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m071",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m046",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m055",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m092",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m066",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m065",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m039",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m087",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m079",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m052",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m049",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m069",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m073",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m112",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m030",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m037",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m006",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m022",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m129",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m001",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m124",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m089",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m108",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m002",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m076",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m045",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m114",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m130",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m062",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m100",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m041",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m019",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m029",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m113",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m105",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m088",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m111",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m020",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m083",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m070",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m008",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m010",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m096",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m119",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m060",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m004",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m050",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m013",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m038",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m021",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m090",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m043",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m086",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m011",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m109",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m116",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m040",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m007",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m026",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m018",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m117",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m101",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m123",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m074",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m009",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m033",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m121",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m128",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m017",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m005",
+      "model": "z-ai/glm-5.3",
+      "condition": "C0",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m068",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    },
+    {
+      "run_id": "r-m103",
+      "model": "z-ai/glm-5.3",
+      "condition": "C2",
+      "max_actions": 119,
+      "time_cap_minutes": 45
+    }
+  ]
+}

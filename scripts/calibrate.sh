@@ -116,7 +116,7 @@ else
 fi
 
 for i in $(seq 1 "$N_RUNS"); do
-  RID="$(new_rid)"
+  RID="${RUN_ID:-$(new_rid)}"
   log "--- run $i/$N_RUNS: $RID [$CONDITION] ---"
   mkdir -p "results/$RID"
 
