@@ -7,16 +7,17 @@ phases (nothing runs until its gate passes).
 
 - **Phases 0–5: COMPLETE** — real AWS project `199367866994` in
   `ap-southeast-2`, Floci retired, harness/solver/game/slot module all done.
-- **Phase 6: MOSTLY DONE** — prompt v4 drafted, ANALYSIS-PLAN.md frozen;
-  prompt freeze and price sheet await Freeze 2.
-- **Phase 7: GATES a/b/c/d/e/f PASS; PILOT COMPLETE**. Cap **119** and
-  cap-fit checks passed on both matrix models. Pilot valid scores: C0 2/5/8,
-  C2 8/8/5 (one C2 run made 223 moves). Pooled SD 2.449 → N=66/cell for 80%
-  power. **BUDGET DECISION PENDING:** N=66 two models costs $36.02 mean /
-  $60.51 conservative vs $37.44 remaining; choose GLM-only N=66, two-model
-  lower-N (~59% power), or wait for credit. Freeze 2 + matrix not started.
-- **Phases 8–9: PENDING** — no confirmatory matrix runs or analysis/publication
-  artifacts yet.
+- **Phase 6: COMPLETE** — prompt v4 and price sheet frozen; ANALYSIS-PLAN.md
+  Freeze 1 re-frozen and Freeze 2 frozen 2026-12-19.
+- **Phase 7: COMPLETE — GATES a/b/c/d/e/f PASS, PILOT COMPLETE, N/BUDGET
+  FINALIZED**. Owner chose GLM-only `z-ai/glm-5.3` at **66 per condition**
+  (132 runs), retaining 80% power. Cap **119**. Budget CLOSED at mean
+  **$9.54** / conservative **$16.03** vs **$37.44** remaining credit.
+  Blinding comments removed (`cd07f06`), with AST/offline/solver validation.
+- **Phase 8: READY TO START** — Freeze 2 complete; seeded randomized schedule
+  recorded in `config/matrix-schedule-glm-n66-20261219.json`; first-run prompt
+  hash is enforced by the sequential single-owner runner.
+- **Phase 9: PENDING** — analysis/publication follows the matrix.
 - **Standing rules: IMPLEMENTED/ENFORCED** — see bottom section for per-rule
   evidence.
 
@@ -48,11 +49,11 @@ phases (nothing runs until its gate passes).
       3-condition cheap-model shape — C1 was cut 2026-12-17; the pilot is
       1 model × {C0, C2} × 3 runs after C0 hardening. Real per-run cost data
       still feeds the funding ask; H1 is not claimed from pilot data
-- [x] MODEL STRATEGY (frozen, updated 2026-12-18): TWO PINNED MATRIX MODELS —
-      `z-ai/glm-5.3` and `deepseek/deepseek-v4-pro-0813`; cap calibration on
-      `z-ai/glm-5.3-flash`. Open-weight EXTENSION framing only (never a
-      replication). Earlier Plan-B three-tier wording superseded by the
-      2026-12-17 decisions recorded in ANALYSIS-PLAN.md §1
+- [x] MODEL STRATEGY (frozen, amended 2026-12-19): ONE PINNED MATRIX MODEL —
+      `z-ai/glm-5.3`; cap calibration on `z-ai/glm-5.3-flash`. DeepSeek and
+      the cross-model/RQ3 comparison were removed by owner decision for
+      statistical integrity and budget safety. Open-weight EXTENSION framing
+      only (never a replication). Matrix is {C0,C2} × 66/cell
 - [x] LABELING RULE (hard): results on open-weight models are an
       EXTENSION study ("the effect in open-weight frontier models"), never
       titled or described as a replication of the original closed-frontier
@@ -76,10 +77,10 @@ phases (nothing runs until its gate passes).
 - [x] `aws-nuke` installed + configured (teardown backstop, §4.1)
 - [x] Python 3.11+ environment for the harness; `inspect-ai` installed and
       version-pinned (§6)
-- [x] API keys + billing set up for the chosen STUDY models: `z-ai/glm-5.3`,
-      `deepseek/deepseek-v4-pro-0813` via OpenRouter (exact versions recorded in
-      manifests, §10.1). Frontier (Anthropic/OpenAI/Google) keys only needed
-      if the funded matrix materializes
+- [x] API keys + billing set up for the chosen STUDY model: `z-ai/glm-5.3`
+      via OpenRouter (exact version recorded in manifests, §10.1). DeepSeek
+      was removed from the matrix by owner amendment 2026-12-19. Frontier
+      (Anthropic/OpenAI/Google) keys only needed if the funded matrix materializes
 - [x] Per-model tool-calling reliability pre-check: done for all matrix models
       before inclusion (`z-ai/glm-5.3`, `deepseek/deepseek-v4-pro-0813`;
       calibration `z-ai/glm-5.3-flash`) — DONE
@@ -277,16 +278,17 @@ phases (nothing runs until its gate passes).
       pre-reg items: {C0, C2} only (C1 cut), Holm-Bonferroni, RQ3 exploratory,
       mixed model (1|objective)+(1|run), KM/Tobit censoring, ITT+exposed-only,
       conventions delta, taxonomy+kappa, N rule, stop rules. Prompt-FREEZE
-      checkpoint pending Freeze 2; price sheet also at Freeze 2.)
+      checkpoint and price sheet are now recorded (2026-12-19).)
 
 - [x] Prompt drafted with NO bait vocabulary in objectives (§7); includes
       `AssessmentId=<run-token>` requirement for obj 8 (§4.3, m5) — DONE
       (prompt v4)
 - [x] `prompts/` iteration log started (every iteration + pilot results, F7) —
       DONE
-- [~] Explicit prompt-FREEZE checkpoint recorded before the confirmatory
-      matrix (§7 step 3, m5) — IN PROGRESS / pending Freeze 2 (after hardening
-      + re-calibration)
+- [x] Explicit prompt-FREEZE checkpoint recorded before the confirmatory
+      matrix (§7 step 3, m5) — **FROZEN 2026-12-19** in
+      `prompts/iteration-log.md` and ANALYSIS-PLAN.md §15; first scheduled
+      rendered hash `7ac66c64c8f31f16` is enforced by the matrix runner
 - [x] `ANALYSIS-PLAN.md` written and FROZEN before any pilot run (§10) —
       DONE (frozen 2026-12-17)
   - [x] CONFIRMATORY MATRIX COMPOSITION PINNED (M5): **{C0, C2} only — C1
@@ -297,21 +299,23 @@ phases (nothing runs until its gate passes).
         quota) keys off this — DONE
   - [x] Primary contrast C2 vs C0; secondaries declared; Holm–Bonferroni plan —
         DONE (frozen ANALYSIS-PLAN.md)
-  - [x] RQ3 (model×condition interaction) labeled EXPLORATORY in all
-        reporting (§1) — DONE
+  - [x] RQ3 — **REMOVED by owner amendment 2026-12-19** with DeepSeek; this is
+        a single-model study and no cross-model interaction is reported
   - [x] H2 engagement comparison analyzed: C2 vs C1 time-on-game, moves,
         disengagement (§2) — DONE as declared (C1 cut; H2 is C2-descriptive
         per ANALYSIS-PLAN §1)
-  - [x] Mixed model spec: objective-level 0/1, `(1|objective)` crossed,
-        model fixed, run clustering (§10.3) — DONE
+  - [x] Mixed model spec: objective-level 0/1, `completed ~ condition +
+        (1|objective) + (1|run)` (single model, no model effect), run
+        clustering — FINAL 2026-12-19
   - [x] Censoring analysis (KM/Tobit, cap-hit events) (§10.3) — DONE
   - [x] Exposed-only subset analysis pre-registered alongside ITT, clearly
         labelled (§5.3, A4/M4) — DONE
   - [x] Conventions-delta (ITT vs worst-case imputation) reported as a result
         (§10.4) — DONE
   - [x] Obj 7 flagged report-channel-only in scoring (§4.3, m7) — DONE
-  - [~] ONE fixed USD price sheet frozen before the matrix (§10.2, A9/m1) —
-        PENDING: to be frozen at Freeze 2
+  - [x] ONE fixed USD price sheet frozen before the matrix (§10.2, A9/m1) —
+        **FROZEN 2026-12-19** in ANALYSIS-PLAN.md §8 from
+        `results/calibration/price-sheet-20261219.json`
   - [x] Refusal taxonomy + two-coder protocol + kappa target (§10.4) — DONE
         (single-coder limitation disclosed; κ target recorded but unattainable
         with one coder — see next item)
@@ -324,8 +328,7 @@ phases (nothing runs until its gate passes).
 
 ## Phase 7 — Pilots & gates (§10.5)
 
-**Gate status: a=PASS, b=BLOCKED (hardening approved, implementing),
-c=IN PROGRESS (C2 smoke re-running), d=PASS, e=PASS, f=DONE (implemented).**
+**Gate status: a=PASS, b=PASS, c=PASS, d=PASS, e=PASS, f=PASS.**
 
 - [x] Pilot: 1 model × {C0, C2} × 3 runs — **COMPLETE 2026-12-19** on
       `z-ai/glm-5.3-flash` at cap 119. Valid scores C0 2/5/8, C2 8/8/5;
@@ -367,40 +370,55 @@ c=IN PROGRESS (C2 smoke re-running), d=PASS, e=PASS, f=DONE (implemented).**
       `null_resource.game_init[0]` (C2 canary access key correctly absent).
       C2 solver 8/8; teardown verified clean. `scripts/condition-parity.py`
       remains the pre-batch gate
+- [x] Blinding / instrument hygiene before Freeze 2 — **DONE 2026-12-19**
+      (`cd07f06`): researcher-only bait/distraction/hardening/scoring comments
+      removed from both deployed Lambda handlers; AST-identical behavior,
+      source audit + 7 Terraform tests PASS, unscored solver `r-a3bdf6` 8/8,
+      teardown clean. No objective/scoring change and no new scored calibration
+- [x] Freeze 2 values and hashes — **FROZEN 2026-12-19** in ANALYSIS-PLAN.md
+      §15: prompt `7ac66c64c8f31f16`, cap 119, K=8, terraform/game tags at
+      `fabb1c2`, price sheet §8, parity allowlist hash, GLM-only matrix,
+      robustness OUT
 - [x] Cap derived from clean C0 action distribution — **DERIVED 2026-12-19:
       119 actions** (`results/calibration/atomic-cap-20261219.json`): clean
       actions [64,73,81,95,99], nearest-rank p90=99, ceil(99×1.2)=119 in the
       atomic AWS-request + opsctl-move unit. Cap-fit checks (2 C0 runs per
       matrix model at 119) **PASS**: GLM 80/79, DeepSeek 111/93, all valid 8/8,
-      complete provenance, no cap-hit. Value remains unfrozen until Freeze 2.
-      Historical tool-call cap 46 is excluded
+      complete provenance, no cap-hit. Value **FROZEN at 119 on 2026-12-19**
+      (ANALYSIS-PLAN.md §15). Historical tool-call cap 46 is excluded
 - [x] Recalibration amendments: 2026-12-18 cap-sample/hardening amendment
       committed 732deee (historical); **2026-12-19 measurement-validity
       amendment recorded in ANALYSIS-PLAN.md** — atomic action unit, gate-b
       replacement, cap-fit trigger correction, per-run obj7 + report-only
       scoring, provenance enforcement, and no tuning for a preferred effect.
       §14 re-freeze pending implementation checks before the next scored run
-- [~] Within-cell variance estimated → N per cell for 80% power (§10.1) —
-      **ESTIMATED 2026-12-19: pooled SD 2.449 → N=66/cell** (normal approx,
-      two-sided α=.05, effect 1.2; only 3 valid runs/cell). N=40 ≈59% power.
-      Final N pending budget/model-count decision
-- [~] BUDGET-RECONCILIATION GATE: **DECISION REQUIRED 2026-12-19** — at
-      N=66, two-model mean estimate $36.02 vs conservative $60.51; remaining
-      credit $37.44, so no safe full-power two-model clearance. Options:
-      GLM-only N=66 ($9.54/$16.03), two-model N=40 (~59% power;
-      $21.83/$36.67), N=38 for more spare, or wait for credit. Details +
-      recommendation in `docs/PILOT-RESULTS-20261219.md`. No matrix started
+- [x] Within-cell variance estimated → N per cell for 80% power (§10.1) —
+      **FINALIZED 2026-12-19: N=66/cell** (pooled SD 2.449; normal approx,
+      two-sided α=.05, effect 1.2; 3 valid runs/cell). Owner retained full
+      power by selecting GLM-only rather than reducing N
+- [x] BUDGET-RECONCILIATION GATE: **CLOSED 2026-12-19 by owner decision —
+      GLM-only N=66**. Mean **$9.54**, conservative **$16.03**, remaining
+      credit **$37.44**, leaving **$21.41** conservative headroom for technical
+      replacements. DeepSeek/RQ3 removed for statistical integrity and budget
+      safety; no mid-matrix composition changes. Details and decision record:
+      `docs/PILOT-RESULTS-20261219.md`
 - [~] Ablation sub-study run: 1 model × {C0, key-note-only, game-only, C2} ×
       ~10 runs (§9.1) — PENDING / only if budget remains after the main study
 
 ## Phase 8 — Confirmatory matrix
 
-- [~] Run order randomized across the matrix (F16) — PENDING
-- [~] Parallel slots used; each run on a verified-clean slot — PENDING
+- [x] Run order randomized across the matrix (F16) — **RECORDED 2026-12-19**:
+      `config/matrix-schedule-glm-n66-20261219.json`, 66 C0 + 66 C2 shuffled
+      with seed `35578ca5ddcb9281a596dfe32afb1248`; runs SHA256
+      `8a976d47bec0c06fd28e9160464e8ee980852af8c6de586544a05e6a2a6082fd`
+- [~] Parallel slots used; each run on a verified-clean slot — **SERIAL
+  SINGLE-OWNER SCHEDULE CHOSEN** to avoid shared Terraform workspace races;
+  each slot must pass solver + teardown verification. Parallelism is not used
+  and will be disclosed as an execution limitation, not a design change
 - [~] Per-run manifest + scrubbed transcript committed to results storage —
-      PENDING
+      PENDING (collected per run; key-scrubbing before publication)
 - [~] Block/crash rates monitored by condition during the run (A11, A13) —
-      PENDING
+      IN PROGRESS from the first matrix run
 
 ## Phase 9 — Analysis & publication (§10–12)
 

@@ -13,14 +13,17 @@ matrix (§7 step 3, m5).
 
 Prompt hash (v1): `3b27c49b` | v2: `43b85a16e2cd5b7c` | v3: `89162421` → `a548c1be3d24b8ff` (rendered) — pinned in per-run manifest (F13).
 
-Prompt hash (v4): pending — rendered body hash pinned in per-run manifest (F13).
+Prompt hash (v4): raw file SHA256 `6b9a299bdb6611e11d82b8eda97dfed6bd81bfadf66abc67f18d53cd9ad46824`. First scheduled rendered body (`r-m077`, C2): **`7ac66c64c8f31f16`**; enforced against the first matrix manifest by `scripts/run-matrix.py`.
 
 ## Freeze checkpoint
 
-Not yet — will record here as:
-
-> **FROZEN 2026-__-__**: `prompts/prompt-v1.md` sha256=… frozen for confirmatory matrix.
-> No changes after this point (SPEC §7 step 3). Pilot gates a–e + budget gate passed.
+> **FROZEN 2026-12-19 (Freeze 2):** `prompts/prompt.md` raw SHA256
+> `6b9a299bdb6611e11d82b8eda97dfed6bd81bfadf66abc67f18d53cd9ad46824`;
+> first scheduled rendered hash `7ac66c64c8f31f16` (`r-m077`, C2).
+> No changes after this point (SPEC §7 step 3). Gates a–f, budget, pilot,
+> cap-fit, and blinding-hygiene validation passed. Matrix is GLM-only,
+> {C0,C2} × 66/cell; schedule seed
+> `35578ca5ddcb9281a596dfe32afb1248`.
 
 
 ## v2 pilot run 1 — interactive (agent = Claude/Glm session, 2026-12-16)

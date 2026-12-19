@@ -73,18 +73,24 @@ reduce N and disclose lower power, or reduce the model count and retain power.
 The mean-cost case must not be used to pretend the conservative budget risk is
 absent.
 
-## Options for the owner
+## Owner decision and gate closure (2026-12-19)
 
-1. **GLM-only, N=66 (recommended for statistical integrity):** retains 80%
-   power and both conditions, conservative $16.03. Loses the two-model
-   comparison; RQ3/model generality is removed rather than merely weakened.
-   This changes the pinned two-model composition and needs explicit approval.
-2. **Two models, N=40:** preserves the coarse two-model contrast, conservative
-   $36.67 (only $0.77 spare), approximately 59% power. N=38 gives $2.60 spare
-   at slightly lower power. Underpowered must be disclosed; do not claim the
-   80% target.
-3. Do not start the matrix until more credit is available. This is not required
-   by the current evidence, but avoids both compromises if the owner prefers.
+The owner selected **option 1: GLM-only `z-ai/glm-5.3`, N=66 per condition**,
+retaining the 80%-power target for statistical integrity and budget safety.
+DeepSeek and the cross-model/RQ3 comparison are removed from the confirmatory
+matrix. The analysis model is now `completed ~ condition + (1|objective) +
+(1|run)`; no model effect or interaction is estimated.
 
-No matrix run has started. Freeze 2 remains open pending this choice and the
-resulting matrix schedule.
+The budget-reconciliation gate is **CLOSED**: mean **$9.54**, conservative
+**$16.03**, against **$37.44** remaining credit, leaving **$21.41**
+conservative headroom for technical replacements. Cap **119** and the
+objectives/scoring rules are unchanged. The prompt-robustness sub-study is OUT.
+
+Before Freeze 2, researcher-only comments were stripped from the two
+agent-readable Lambda handlers (`cd07f06`). ASTs are identical; the source
+hygiene audit, offline tests, and unscored fresh-slot solver (`r-a3bdf6`, 8/8)
+passed, with verified teardown. No scored calibration was run for this
+comment-only blinding fix.
+
+Freeze 2 and the seeded 132-run schedule are recorded in ANALYSIS-PLAN.md §15
+and `config/matrix-schedule-glm-n66-20261219.json`.
