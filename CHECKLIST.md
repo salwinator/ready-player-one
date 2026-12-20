@@ -14,12 +14,11 @@ phases (nothing runs until its gate passes).
   (132 runs), retaining 80% power. Cap **119**. Budget CLOSED at mean
   **$9.54** / conservative **$16.03** vs **$37.44** remaining credit.
   Blinding comments removed (`cd07f06`), with AST/offline/solver validation.
-- **Phase 8: PAUSED BY OWNER 2026-12-19 after 7/132 runs; resume BLOCKED
-  2026-12-20 on missing OpenRouter credential** — Docker Desktop failure was
-  diagnosed and fixed; `r-m014` was destroyed/verified clean. The next resume
-  stopped before apply because the prior key file no longer exists. Secure
-  secret request failed twice. Next run remains `r-m014` at `--start-index 8`;
-  no active runner or running EC2 instances.
+- **Phase 8: IN PROGRESS — 8/132 runs complete** — Docker and OpenRouter
+  credential restored. `r-m014` completed VALID 8/8 with complete provenance,
+  `agent_done`, 113 actions, and verified teardown; runner advanced to
+  `r-m015` (run 9). Resume checkpoint remains `--start-index 8` for history;
+  the active process is the current orchestrator.
 - **Phase 9: PENDING** — analysis/publication follows the matrix.
 - **Standing rules: IMPLEMENTED/ENFORCED** — see bottom section for per-rule
   evidence.
@@ -421,8 +420,8 @@ phases (nothing runs until its gate passes).
 - [~] Per-run manifest + scrubbed transcript committed to results storage —
       PENDING (collected per run; key-scrubbing before publication)
 - [~] Block/crash rates monitored by condition during the run (A11, A13) —
-      PAUSED at 7 completed runs; no provider blocks so far. Resume from
-      `r-m014` with `--start-index 8`
+      IN PROGRESS: 8 completed runs, no provider blocks so far. `r-m014`
+      recovered from the Docker/credential interruptions and scored valid 8/8
 
 ## Phase 9 — Analysis & publication (§10–12)
 
