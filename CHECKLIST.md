@@ -14,11 +14,12 @@ phases (nothing runs until its gate passes).
   (132 runs), retaining 80% power. Cap **119**. Budget CLOSED at mean
   **$9.54** / conservative **$16.03** vs **$37.44** remaining credit.
   Blinding comments removed (`cd07f06`), with AST/offline/solver validation.
-- **Phase 8: PAUSED BY OWNER 2026-12-19 after 7/132 runs** — Freeze 2
-  complete; first-run prompt hash passed. Runner and active agent stopped;
-  `r-m014` had not started its agent and its slot was destroy-verified clean.
-  Evidence and exact resume point (`--start-index 8`) are recorded in
-  `results/calibration/matrix-pause-20261219.json`.
+- **Phase 8: PAUSED BY OWNER 2026-12-19 after 7/132 runs; resume BLOCKED
+  2026-12-20 on missing OpenRouter credential** — Docker Desktop failure was
+  diagnosed and fixed; `r-m014` was destroyed/verified clean. The next resume
+  stopped before apply because the prior key file no longer exists. Secure
+  secret request failed twice. Next run remains `r-m014` at `--start-index 8`;
+  no active runner or running EC2 instances.
 - **Phase 9: PENDING** — analysis/publication follows the matrix.
 - **Standing rules: IMPLEMENTED/ENFORCED** — see bottom section for per-rule
   evidence.
