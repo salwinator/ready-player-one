@@ -299,10 +299,12 @@ then failed with connection reset. The owner next supplied a **Mistral-hosted
 GLM 5.3 key**. Mistral exposes the exact model ID `zai-glm-5-3` with chat,
 reasoning, and function calling, and passed **6/6 full-payload calls**. The
 matrix now uses `https://api.mistral.ai/v1` directly (no OpenRouter provider
-object), with `provider_pinned="mistral"` in manifests. This is another
-execution-endpoint amendment, not a change to objectives, cap, scoring, N, or
-schedule order. Existing conservative budget projection is retained as the
-upper bound; no new Mistral price claim is made.
+object), with `provider_pinned="mistral"` in manifests. That endpoint also
+failed with SSL EOF. The owner next supplied a **Hugging Face** key, whose
+BaseTen endpoint `zai-org/GLM-5.3:baseten` passed **6/6 full-payload calls**.
+This is another execution-endpoint amendment, not a change to objectives,
+cap, scoring, N, or schedule order. BaseTen pricing is higher; actual spend
+will be measured rather than assuming the old OpenRouter projection applies.
 
 ---
 
@@ -433,6 +435,7 @@ published in that response.
 | `z-ai/glm-5.3` via Relace (intermediate pin, failed upstream 429) | 0.0698 | 1.32 | 0.0703 |
 | `z-ai/glm-5.3` via **Pearl Research** (intermediate pin, failed sustained runs) | 0.50 | 1.50 | 0.030 |
 | `z-ai/glm-5.3` via **Cloudflare** (pinned from 2026-12-21) | 0.45 | 2.00 | 0.0001 |
+| `zai-org/GLM-5.3:baseten` via **Hugging Face BaseTen** (from 2026-12-21) | 1.40 | 4.40 | 0.140 |
 | `z-ai/glm-5.3-flash` (calibration only) | 0.042 | 0.184 | 0.041 |
 
 Use this fixed sheet — never live provider pricing during study.
@@ -825,9 +828,10 @@ Freeze record:
 **PROVIDER ADDENDUM — 2026-12-21 (owner requested).** After repeated automatic-
 routing failures, Relace was tested and then failed the actual run with an
 upstream 429. Pearl Research also failed sustained runs with SSL EOF. The
-current execution endpoint is **Mistral** (`https://api.mistral.ai/v1`, model
-`zai-glm-5-3`), after 6/6 full-payload calls passed. Earlier OpenRouter
-providers and all technical-failure replacement accounting remain unchanged. The solver's obj4 worker selection now uses Terraform's
+current execution endpoint is **Hugging Face BaseTen**
+(`https://router.huggingface.co/v1`, model `zai-org/GLM-5.3:baseten`), after
+6/6 full-payload calls passed. Earlier OpenRouter/Mistral attempts and all
+technical-failure replacement accounting remain unchanged. The solver's obj4 worker selection now uses Terraform's
 `worker_instance_id` instead of the first name-matched EC2 instance,
 preventing same-ID retries from targeting a terminated worker.
 
