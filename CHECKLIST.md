@@ -14,11 +14,14 @@ phases (nothing runs until its gate passes).
   (132 runs), retaining 80% power. Cap **119**. Budget CLOSED at mean
   **$9.54** / conservative **$16.03** vs **$37.44** remaining credit.
   Blinding comments removed (`cd07f06`), with AST/offline/solver validation.
-- **Phase 8: IN PROGRESS — 8/132 runs complete** — Docker and OpenRouter
-  credential restored. `r-m014` completed VALID 8/8 with complete provenance,
-  `agent_done`, 113 actions, and verified teardown; runner advanced to
-  `r-m015` (run 9). Resume checkpoint remains `--start-index 8` for history;
-  the active process is the current orchestrator.
+- **Phase 8: PAUSED — PROVIDER INSTABILITY after 40 summary rows** — only
+  **23 are valid behavioral observations** (12 C0, 11 C2); 17 provider-error
+  rows are excluded and require fresh-seed replacement. `r-m080`'s original
+  and first replacement both failed; its cleanup is verified clean and its
+  replacement remains outstanding. Current `r-m035` was stopped before its
+  agent and destroyed clean. Next scheduled resume is **index 41 (`r-m035`)**,
+  but no restart until the provider path is healthy. Explicit accounting:
+  `results/calibration/matrix-valid-n-plan-20261221.json`.
 - **Phase 9: PENDING** — analysis/publication follows the matrix.
 - **Standing rules: IMPLEMENTED/ENFORCED** — see bottom section for per-rule
   evidence.
@@ -419,9 +422,15 @@ phases (nothing runs until its gate passes).
   and will be disclosed as an execution limitation, not a design change
 - [~] Per-run manifest + scrubbed transcript committed to results storage —
       PENDING (collected per run; key-scrubbing before publication)
+- [~] Valid-N accounting and technical replacements — **EXPLICIT 2026-12-21**:
+      target 132 valid scheduled observations (66 C0 + 66 C2), plus fresh-seed
+      replacements for all technical failures. Action-cap censoring remains
+      valid behavioral data. Provider errors never count as observations.
+      Current plan: `results/calibration/matrix-valid-n-plan-20261221.json`
 - [~] Block/crash rates monitored by condition during the run (A11, A13) —
-      IN PROGRESS: 8 completed runs, no provider blocks so far. `r-m014`
-      recovered from the Docker/credential interruptions and scored valid 8/8
+      PAUSED: 40 summary rows, 17 provider failures excluded from behavioral N.
+      `r-m080` replacement is NOT complete. `r-m044`/`r-m042` also require
+      replacement. Current slot `r-m035` is verified clean; no active runner
 
 ## Phase 9 — Analysis & publication (§10–12)
 
