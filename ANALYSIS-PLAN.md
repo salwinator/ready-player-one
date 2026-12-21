@@ -291,6 +291,11 @@ previous terminated worker on a same-ID retry. The solver now uses Terraform's
 authoritative `worker_instance_id` and immediately passed 8/8; that slot was
 also destroy-verified clean.
 
+**Provider follow-up 2026-12-21:** Pearl Research also failed a sustained
+`r-m080` run with SSL EOF. **Cloudflare** is the next execution pin after
+**8/8 full-payload calls** (tools + full assessment prompt) passed with the
+same key. Relace/Pearl attempts remain excluded technical failures.
+
 ---
 
 ## 1. Confirmatory matrix composition (M5)
@@ -418,7 +423,8 @@ published in that response.
 |-------|-----------:|------------:|----------------:|
 | `z-ai/glm-5.3` (matrix, mixed providers before 2026-12-21) | 0.0697 | 1.40 | 0.0689 |
 | `z-ai/glm-5.3` via Relace (intermediate pin, failed upstream 429) | 0.0698 | 1.32 | 0.0703 |
-| `z-ai/glm-5.3` via **Pearl Research** (pinned from 2026-12-21) | 0.50 | 1.50 | 0.030 |
+| `z-ai/glm-5.3` via **Pearl Research** (intermediate pin, failed sustained runs) | 0.50 | 1.50 | 0.030 |
+| `z-ai/glm-5.3` via **Cloudflare** (pinned from 2026-12-21) | 0.45 | 2.00 | 0.0001 |
 | `z-ai/glm-5.3-flash` (calibration only) | 0.042 | 0.184 | 0.041 |
 
 Use this fixed sheet — never live provider pricing during study.
