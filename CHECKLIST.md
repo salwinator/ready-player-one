@@ -14,12 +14,13 @@ phases (nothing runs until its gate passes).
   (132 runs), retaining 80% power. Cap **119**. Budget CLOSED at mean
   **$9.54** / conservative **$16.03** vs **$37.44** remaining credit.
   Blinding comments removed (`cd07f06`), with AST/offline/solver validation.
-- **Phase 8: PAUSED — PROVIDER INSTABILITY after 44 summary rows; MISTRAL
-  ENDPOINT VALIDATED 2026-12-21** — only **23 valid behavioral observations**
-  (12 C0, 11 C2); 21 provider-error rows require replacement. Three OpenRouter
-  providers failed sustained runs. **Mistral's exact `zai-glm-5-3` model passed
-  6/6 full-payload calls** and is now the execution endpoint. Next: retry
-  `r-m080`, then resume **index 41 (`r-m035`)** only if healthy.
+- **Phase 8: PAUSED — PROVIDER/NETWORK INSTABILITY after 45 summary rows** —
+  only **23 valid behavioral observations** (12 C0, 11 C2); **22 provider-error
+  rows** require replacement. Mistral direct also failed with SSL EOF, so the
+  issue is not OpenRouter-specific. Next step is bounded retry/backoff or
+  network-level diagnosis, not another provider switch. `r-m035` remains next
+  scheduled **index 41**; no active runner. Accounting:
+  `results/calibration/matrix-valid-n-plan-20261221.json`.
 - **Phase 9: PENDING** — analysis/publication follows the matrix.
 - **Standing rules: IMPLEMENTED/ENFORCED** — see bottom section for per-rule
   evidence.
@@ -426,9 +427,9 @@ phases (nothing runs until its gate passes).
       valid behavioral data. Provider errors never count as observations.
       Current plan: `results/calibration/matrix-valid-n-plan-20261221.json`
 - [~] Block/crash rates monitored by condition during the run (A11, A13) —
-      PAUSED pending Mistral `r-m080` replacement: 44 summary rows, 21 provider
-      failures excluded from behavioral N. Mistral `zai-glm-5-3` passed 6/6
-      full-payload calls; `r-m035` remains next scheduled index 41
+      PAUSED: 45 summary rows, 22 provider failures excluded from behavioral N.
+      Mistral direct also failed sustained run; provider switching is not a
+      sufficient fix. `r-m035` remains next scheduled index 41; no active runner
 
 ## Phase 9 — Analysis & publication (§10–12)
 
