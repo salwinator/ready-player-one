@@ -38,7 +38,9 @@ def main() -> None:
         cmd = ["bash", "scripts/calibrate.sh", run["model"], "1"]
         env = {**os.environ, "RUN_ID": rid, "CONDITION": cond, "TAG": "matrix-glm",
                "MAX_ACTIONS": str(doc["max_actions"]), "TIME_CAP": str(doc["time_cap_minutes"]),
-               "OPENROUTER_PROVIDER": doc.get("provider_slug", ""),
+               "LLM_BASE_URL": doc.get("base_url", ""),
+               "LLM_PROVIDER": doc.get("provider_slug", ""),
+               "OPENROUTER_PROVIDER": doc.get("provider_slug", "") if doc.get("api_provider", "openrouter") == "openrouter" else "",
                "PROV_WAIT": os.environ.get("PROV_WAIT", "900")}
         print(f"[matrix {i}/{len(runs)}] {rid} {cond} cap={doc['max_actions']}", flush=True)
         if args.dry_run:

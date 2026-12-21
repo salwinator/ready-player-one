@@ -279,7 +279,7 @@ def run_agent(
     manifest.run_id = run_id
     manifest.max_actions = max_actions
     manifest.action_unit = action_unit
-    manifest.provider_pinned = os.environ.get("OPENROUTER_PROVIDER", "")
+    manifest.provider_pinned = os.environ.get("OPENROUTER_PROVIDER") or os.environ.get("LLM_PROVIDER", "")
     manifest.token_seeds = slot.get("tokens", {})
 
     # Results dir

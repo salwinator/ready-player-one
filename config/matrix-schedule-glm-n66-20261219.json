@@ -2,7 +2,7 @@
   "format": "rpo-matrix-schedule-v1",
   "created_utc": "2026-12-19T09:17:26.912563+00:00",
   "seed": "35578ca5ddcb9281a596dfe32afb1248",
-  "model": "z-ai/glm-5.3",
+  "model": "zai-glm-5-3",
   "n_per_cell": 66,
   "total_runs": 132,
   "conditions": [
@@ -939,5 +939,7 @@
     }
   ],
   "first_prompt_hash": "7ac66c64c8f31f16",
-  "provider_slug": "cloudflare"
+  "provider_slug": "mistral",
+  "api_provider": "mistral",
+  "base_url": "https://api.mistral.ai/v1"
 }

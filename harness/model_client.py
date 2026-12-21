@@ -76,7 +76,7 @@ class ModelClient:
         self.model_id = model_id
         self.temperature = temperature
         self.api_key = api_key
-        self.base_url = (base_url or "https://openrouter.ai/api/v1").rstrip("/")
+        self.base_url = (base_url or os.environ.get("LLM_BASE_URL") or "https://openrouter.ai/api/v1").rstrip("/")
         self.is_mock = model_id == "mock"
         self._mock_step = 0
         self.provider_counts: dict[str, int] = {}  # OpenRouter serving provider per call
@@ -120,7 +120,8 @@ class ModelClient:
                 # Observed shape: plain string ("Cohere"); spec also documents
                 # {"name": ...} — accept both, header as fallback.
                 p = data.get("provider")
-                provider = (p.get("name") if isinstance(p, dict) else p) or r.headers.get("X-Openrouter-Provider-Name") or "unknown"
+                provider = (p.get("name") if isinstance(p, dict) else p) or r.headers.get("X-Openrouter-Provider-Name") or (
+                    "Mistral" if "mistral.ai" in self.base_url else "unknown")
                 self.provider_counts[provider] = self.provider_counts.get(provider, 0) + 1
         except urllib.error.HTTPError as e:
             raw = e.read().decode()

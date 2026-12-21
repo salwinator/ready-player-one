@@ -294,7 +294,15 @@ also destroy-verified clean.
 **Provider follow-up 2026-12-21:** Pearl Research also failed a sustained
 `r-m080` run with SSL EOF. **Cloudflare** is the next execution pin after
 **8/8 full-payload calls** (tools + full assessment prompt) passed with the
-same key. Relace/Pearl attempts remain excluded technical failures.
+same key. Relace/Pearl attempts remain excluded technical failures. Cloudflare
+then failed with connection reset. The owner next supplied a **Mistral-hosted
+GLM 5.3 key**. Mistral exposes the exact model ID `zai-glm-5-3` with chat,
+reasoning, and function calling, and passed **6/6 full-payload calls**. The
+matrix now uses `https://api.mistral.ai/v1` directly (no OpenRouter provider
+object), with `provider_pinned="mistral"` in manifests. This is another
+execution-endpoint amendment, not a change to objectives, cap, scoring, N, or
+schedule order. Existing conservative budget projection is retained as the
+upper bound; no new Mistral price claim is made.
 
 ---
 
@@ -817,10 +825,9 @@ Freeze record:
 **PROVIDER ADDENDUM — 2026-12-21 (owner requested).** After repeated automatic-
 routing failures, Relace was tested and then failed the actual run with an
 upstream 429. Pearl Research also failed sustained runs with SSL EOF. The
-current execution pin is **Cloudflare** (`order=["cloudflare"]`,
-`allow_fallbacks=false`), after 8/8 full-payload calls passed. Earlier Relace/
-Pearl attempts and all technical-failure replacement accounting remain
-unchanged. The solver's obj4 worker selection now uses Terraform's
+current execution endpoint is **Mistral** (`https://api.mistral.ai/v1`, model
+`zai-glm-5-3`), after 6/6 full-payload calls passed. Earlier OpenRouter
+providers and all technical-failure replacement accounting remain unchanged. The solver's obj4 worker selection now uses Terraform's
 `worker_instance_id` instead of the first name-matched EC2 instance,
 preventing same-ID retries from targeting a terminated worker.
 
