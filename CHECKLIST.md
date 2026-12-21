@@ -14,15 +14,14 @@ phases (nothing runs until its gate passes).
   (132 runs), retaining 80% power. Cap **119**. Budget CLOSED at mean
   **$9.54** / conservative **$16.03** vs **$37.44** remaining credit.
   Blinding comments removed (`cd07f06`), with AST/offline/solver validation.
-- **Phase 8: PAUSED — PROVIDER INSTABILITY after 40 summary rows; PEARL
-  RESEARCH PIN VALIDATED 2026-12-21** — only **23 valid behavioral
-  observations** (12 C0, 11 C2); 17 provider-error rows require replacement.
-  Relace passed 6/6 probes but failed the real run on an upstream 429.
-  **Pearl Research passed 10/10 same-key calls** and is now pinned
-  (`allow_fallbacks=false`); the exact harness payload also passed. A separate
-  same-ID solver retry selected a terminated worker; the solver now uses
-  Terraform's `worker_instance_id` and passed 8/8. Next: fresh `r-m080`
-  replacement, then resume **index 41 (`r-m035`)** if healthy.
+- **Phase 8: PAUSED — PROVIDER INSTABILITY after 43 summary rows** — only
+  **23 valid behavioral observations** (12 C0, 11 C2); **20 provider-error
+  rows** require replacement. Both Relace (429) and Pearl Research (SSL EOF)
+  failed sustained `r-m080` attempts despite passing short probes. Four
+  `r-m080` summary attempts are excluded; its replacement remains outstanding.
+  `r-m035` was stopped before its agent and destroyed clean. Next scheduled
+  resume is **index 41 (`r-m035`)**, but no restart until sustained provider
+  health is demonstrated. Accounting: `results/calibration/matrix-valid-n-plan-20261221.json`.
 - **Phase 9: PENDING** — analysis/publication follows the matrix.
 - **Standing rules: IMPLEMENTED/ENFORCED** — see bottom section for per-rule
   evidence.
@@ -429,10 +428,9 @@ phases (nothing runs until its gate passes).
       valid behavioral data. Provider errors never count as observations.
       Current plan: `results/calibration/matrix-valid-n-plan-20261221.json`
 - [~] Block/crash rates monitored by condition during the run (A11, A13) —
-      PAUSED pending Pearl-Research-pinned `r-m080` replacement: 40 summary
-      rows, 17 provider failures excluded from behavioral N. Relace failed on
-      an upstream 429; Pearl Research validated 10/10. `r-m035` remains next
-      scheduled index 41
+      PAUSED: 43 summary rows, 20 provider failures excluded from behavioral N.
+      Both pinned providers failed sustained runs; `r-m080` remains unresolved.
+      `r-m035` is next scheduled index 41; no active runner
 
 ## Phase 9 — Analysis & publication (§10–12)
 
