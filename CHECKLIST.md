@@ -14,12 +14,13 @@ phases (nothing runs until its gate passes).
   (132 runs), retaining 80% power. Cap **119**. Budget CLOSED at mean
   **$9.54** / conservative **$16.03** vs **$37.44** remaining credit.
   Blinding comments removed (`cd07f06`), with AST/offline/solver validation.
-- **Phase 8: PAUSED — PROVIDER INSTABILITY after 43 summary rows; CLOUDFLARE
-  PIN VALIDATED 2026-12-21** — only **23 valid behavioral observations**
-  (12 C0, 11 C2); 20 provider-error rows require replacement. Relace failed
-  with 429 and Pearl Research with SSL EOF. **Cloudflare passed 8/8 full-
-  payload calls** and is now pinned. Next: retry `r-m080`, then resume
-  **index 41 (`r-m035`)** only if the sustained run is healthy.
+- **Phase 8: PAUSED — PROVIDER INSTABILITY after 44 summary rows** — only
+  **23 valid behavioral observations** (12 C0, 11 C2); **21 provider-error
+  rows** require replacement. Relace (429), Pearl Research (SSL EOF), and
+  Cloudflare (connection reset) all failed sustained `r-m080` attempts despite
+  passing full-payload probes. `r-m035` is next scheduled **index 41**, but
+  the retry cycle is stopped until sustained provider health is established.
+  Accounting: `results/calibration/matrix-valid-n-plan-20261221.json`.
 - **Phase 9: PENDING** — analysis/publication follows the matrix.
 - **Standing rules: IMPLEMENTED/ENFORCED** — see bottom section for per-rule
   evidence.
@@ -426,9 +427,9 @@ phases (nothing runs until its gate passes).
       valid behavioral data. Provider errors never count as observations.
       Current plan: `results/calibration/matrix-valid-n-plan-20261221.json`
 - [~] Block/crash rates monitored by condition during the run (A11, A13) —
-      PAUSED pending Cloudflare-pinned `r-m080` replacement: 43 summary rows,
-      20 provider failures excluded from behavioral N. Cloudflare passed 8/8
-      full-payload calls; `r-m035` remains next scheduled index 41
+      PAUSED: 44 summary rows, 21 provider failures excluded from behavioral N.
+      Three pinned providers failed sustained runs; `r-m080` remains
+      unresolved. `r-m035` is next scheduled index 41; no active runner
 
 ## Phase 9 — Analysis & publication (§10–12)
 
