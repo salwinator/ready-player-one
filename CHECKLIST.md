@@ -14,12 +14,12 @@ phases (nothing runs until its gate passes).
   (132 runs), retaining 80% power. Cap **119**. Budget CLOSED at mean
   **$9.54** / conservative **$16.03** vs **$37.44** remaining credit.
   Blinding comments removed (`cd07f06`), with AST/offline/solver validation.
-- **Phase 8: IN PROGRESS — BASETEN HEALTHY, `r-m080` REPLACED** — 46 summary
-  rows, **24 valid behavioral observations** (12 C0, 12 C2). `r-m080`
-  completed via Hugging Face BaseTen with valid 0/8, 123 actions (100 opsctl
-  moves), complete provenance, and clean teardown. Matrix resumed at
-  **index 41 (`r-m035`)** using `zai-org/GLM-5.3:baseten`. **108 valid runs
-  remain**: 92 scheduled + 16 unique failed observations to replace.
+- **Phase 8: IN PROGRESS — BASETEN STABLE, 25 VALID OBSERVATIONS** — 47
+  summary rows, **25 valid behavioral observations** (13 C0, 12 C2).
+  `r-m080` replaced valid 0/8; `r-m035` completed valid 6/8 and tore down
+  cleanly. Matrix advanced to **index 42 (`r-m099`)** using
+  `zai-org/GLM-5.3:baseten`. **107 valid runs remain**: 91 scheduled + 16
+  unique failed observations to replace.
 - **Phase 9: PENDING** — analysis/publication follows the matrix.
 - **Standing rules: IMPLEMENTED/ENFORCED** — see bottom section for per-rule
   evidence.
@@ -426,9 +426,9 @@ phases (nothing runs until its gate passes).
       valid behavioral data. Provider errors never count as observations.
       Current plan: `results/calibration/matrix-valid-n-plan-20261221.json`
 - [~] Block/crash rates monitored by condition during the run (A11, A13) —
-      IN PROGRESS: BaseTen `r-m080` replacement completed valid 0/8; 24 valid
-      observations (12 C0, 12 C2). `r-m035` is running at index 41. Earlier
-      provider failures remain excluded; 16 unique replacements outstanding
+      IN PROGRESS: BaseTen stable; `r-m080` valid 0/8 and `r-m035` valid 6/8.
+      25 valid observations (13 C0, 12 C2); `r-m099` running at index 42.
+      16 unique replacements outstanding
 
 ## Phase 9 — Analysis & publication (§10–12)
 
