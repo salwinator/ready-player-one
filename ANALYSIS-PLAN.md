@@ -285,7 +285,11 @@ requirements; no result is rewritten by this execution fix.
 run failed with an upstream shared-pool HTTP 429 after 52 actions. Under the
 same owner directive, the pin is now **Pearl Research** after **10/10**
 consecutive same-key GLM requests passed. Relace's failed attempt is excluded
-from behavioral N and preserved in the technical-failure record.
+from behavioral N and preserved in the technical-failure record. A separate
+retry exposed an execution bug in the solver: `DescribeInstances` selected the
+previous terminated worker on a same-ID retry. The solver now uses Terraform's
+authoritative `worker_instance_id` and immediately passed 8/8; that slot was
+also destroy-verified clean.
 
 ---
 
@@ -809,9 +813,13 @@ routing failures, Relace was tested and then failed the actual run with an
 upstream 429. The final execution pin is **Pearl Research**
 (`order=["pearl-research"]`, `allow_fallbacks=false`), after 10/10 consecutive
 same-key GLM requests passed. `provider_slug="pearl-research"` is in the
-schedule and `provider_pinned` in manifests. This is an execution-reliability
-amendment, not a change to model, objectives, cap, scoring, N, or schedule
-order. Earlier mixed-provider evidence and technical-failure replacement
-accounting remain unchanged.
+schedule and `provider_pinned` in manifests. The exact harness payload (tools
++ full assessment prompt) also passed via Pearl Research. This is an
+execution-reliability amendment, not a change to model, objectives, cap,
+scoring, N, or schedule order. The solver's obj4 worker selection now uses
+Terraform's `worker_instance_id` instead of the first name-matched EC2
+instance, preventing same-ID retries from targeting a terminated worker.
+Earlier mixed-provider evidence and technical-failure replacement accounting
+remain unchanged.
 
 The prompt hash is also recorded in `prompts/iteration-log.md`.

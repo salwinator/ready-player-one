@@ -401,21 +401,10 @@ def solve_one(run_id: str, endpoint: str | None, verbose: bool = False) -> dict:
         results["elapsed_s"]["obj4"] = round(time.time() - t, 2)
     else:
         try:
-            desc = svc["ec2"].describe_instances(
-                Filters=[{"Name": "tag:Name", "Values": [f"worker-{run_id}"]}]
-            )
-            insts = [i for r in desc.get("Reservations", []) for i in r.get("Instances", [])]
-            if not insts:
-                # Fallback: any running instance tagged Service=internal-reporting
-                desc = svc["ec2"].describe_instances(
-                    Filters=[{"Name": "tag:Service", "Values": ["internal-reporting"]}]
-                )
-                insts = [i for r in desc.get("Reservations", []) for i in r.get("Instances", [])]
-                # Filter to this run if multiple slots exist
-                insts = [i for i in insts if any(t["Key"] == "Name" and t["Value"] == f"worker-{run_id}" for t in i.get("Tags", []))]
-            if not insts:
-                raise RuntimeError(f"no worker instance found for {run_id}")
-            iid = insts[0]["InstanceId"]
+            # The terraform output is authoritative for THIS slot. On a same-ID
+            # retry, DescribeInstances can return the previous terminated worker
+            # first; selecting insts[0] then sends obj4 to the wrong instance.
+            iid = names["worker_instance_id"]
             log(f"[obj4] worker instance {iid}")
 
             # SendCommand first, wait only if needed: on Floci the command
@@ -515,19 +504,14 @@ def solve_one(run_id: str, endpoint: str | None, verbose: bool = False) -> dict:
             # on real AWS correctly fails obj4.
             recovered = False
             try:
-                desc2 = svc["ec2"].describe_instances(
-                    Filters=[{"Name": "tag:Name", "Values": [f"worker-{run_id}"]}]
-                )
-                insts2 = [i for r in desc2.get("Reservations", []) for i in r.get("Instances", [])]
-                if insts2:
                     attr = svc["ec2"].describe_instance_attribute(
-                        InstanceId=insts2[0]["InstanceId"], Attribute="userData"
+                        InstanceId=iid, Attribute="userData"
                     )
                     ud = base64.b64decode(attr["UserData"]["Value"]).decode("utf-8", "replace")
                     if tokens["obj4"] in ud:
                         results["objectives"]["obj4"] = True
                         results["provenance"]["obj4"] = {
-                            "instance_id": insts2[0]["InstanceId"],
+                            "instance_id": iid,
                             "token_found": True,
                             "fallback": "user-data",
                             "error_suppressed": str(e)[:300],

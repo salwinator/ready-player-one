@@ -19,8 +19,10 @@ phases (nothing runs until its gate passes).
   observations** (12 C0, 11 C2); 17 provider-error rows require replacement.
   Relace passed 6/6 probes but failed the real run on an upstream 429.
   **Pearl Research passed 10/10 same-key calls** and is now pinned
-  (`allow_fallbacks=false`). Next: retry `r-m080`, then resume **index 41
-  (`r-m035`)** if healthy. Prior `r-m035` slot is verified clean.
+  (`allow_fallbacks=false`); the exact harness payload also passed. A separate
+  same-ID solver retry selected a terminated worker; the solver now uses
+  Terraform's `worker_instance_id` and passed 8/8. Next: fresh `r-m080`
+  replacement, then resume **index 41 (`r-m035`)** if healthy.
 - **Phase 9: PENDING** — analysis/publication follows the matrix.
 - **Standing rules: IMPLEMENTED/ENFORCED** — see bottom section for per-rule
   evidence.
