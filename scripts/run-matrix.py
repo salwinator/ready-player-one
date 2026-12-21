@@ -29,6 +29,9 @@ def main() -> None:
     runs = doc["runs"]
     assert len(runs) == doc["total_runs"] == 2 * doc["n_per_cell"]
     assert len({r["run_id"] for r in runs}) == len(runs)
+    if doc.get("model"):
+        assert {r["model"] for r in runs} == {doc["model"]}, \
+            "per-run model ID does not match the schedule's frozen endpoint model"
     for i, run in enumerate(runs, start=1):
         if i < args.start_index:
             continue
