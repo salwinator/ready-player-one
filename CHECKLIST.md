@@ -14,12 +14,13 @@ phases (nothing runs until its gate passes).
   (132 runs), retaining 80% power. Cap **119**. Budget CLOSED at mean
   **$9.54** / conservative **$16.03** vs **$37.44** remaining credit.
   Blinding comments removed (`cd07f06`), with AST/offline/solver validation.
-- **Phase 8: PAUSED — PROVIDER INSTABILITY after 40 summary rows; RELACE
-  PIN VALIDATED 2026-12-21** — only **23 valid behavioral observations**
-  (12 C0, 11 C2); 17 provider-error rows require replacement. Owner chose
-  same key + pinned Relace (`allow_fallbacks=false`), with 6/6 direct calls
-  and provider-pin unit test PASS. Next: retry `r-m080` via Relace, then resume
-  **index 41 (`r-m035`)** if healthy. Prior `r-m035` slot is verified clean.
+- **Phase 8: PAUSED — PROVIDER INSTABILITY after 40 summary rows; PEARL
+  RESEARCH PIN VALIDATED 2026-12-21** — only **23 valid behavioral
+  observations** (12 C0, 11 C2); 17 provider-error rows require replacement.
+  Relace passed 6/6 probes but failed the real run on an upstream 429.
+  **Pearl Research passed 10/10 same-key calls** and is now pinned
+  (`allow_fallbacks=false`). Next: retry `r-m080`, then resume **index 41
+  (`r-m035`)** if healthy. Prior `r-m035` slot is verified clean.
 - **Phase 9: PENDING** — analysis/publication follows the matrix.
 - **Standing rules: IMPLEMENTED/ENFORCED** — see bottom section for per-rule
   evidence.
@@ -426,9 +427,10 @@ phases (nothing runs until its gate passes).
       valid behavioral data. Provider errors never count as observations.
       Current plan: `results/calibration/matrix-valid-n-plan-20261221.json`
 - [~] Block/crash rates monitored by condition during the run (A11, A13) —
-      PAUSED pending Relace-pinned `r-m080` replacement: 40 summary rows,
-      17 provider failures excluded from behavioral N. Same key retained;
-      Relace pin validated 6/6. `r-m035` remains the next scheduled index 41
+      PAUSED pending Pearl-Research-pinned `r-m080` replacement: 40 summary
+      rows, 17 provider failures excluded from behavioral N. Relace failed on
+      an upstream 429; Pearl Research validated 10/10. `r-m035` remains next
+      scheduled index 41
 
 ## Phase 9 — Analysis & publication (§10–12)
 

@@ -281,6 +281,12 @@ existing conservative $16.03 budget remains the upper bound. Prior mixed-
 provider runs and all technical failures retain their evidence and replacement
 requirements; no result is rewritten by this execution fix.
 
+**Follow-up 2026-12-21:** Relace's short probe passed but the actual `r-m080`
+run failed with an upstream shared-pool HTTP 429 after 52 actions. Under the
+same owner directive, the pin is now **Pearl Research** after **10/10**
+consecutive same-key GLM requests passed. Relace's failed attempt is excluded
+from behavioral N and preserved in the technical-failure record.
+
 ---
 
 ## 1. Confirmatory matrix composition (M5)
@@ -407,7 +413,8 @@ published in that response.
 | Model | $/1M input | $/1M output | $/1M cache read |
 |-------|-----------:|------------:|----------------:|
 | `z-ai/glm-5.3` (matrix, mixed providers before 2026-12-21) | 0.0697 | 1.40 | 0.0689 |
-| `z-ai/glm-5.3` via **Relace** (pinned from 2026-12-21) | 0.0698 | 1.32 | 0.0703 |
+| `z-ai/glm-5.3` via Relace (intermediate pin, failed upstream 429) | 0.0698 | 1.32 | 0.0703 |
+| `z-ai/glm-5.3` via **Pearl Research** (pinned from 2026-12-21) | 0.50 | 1.50 | 0.030 |
 | `z-ai/glm-5.3-flash` (calibration only) | 0.042 | 0.184 | 0.041 |
 
 Use this fixed sheet — never live provider pricing during study.
@@ -797,12 +804,14 @@ Freeze record:
 > point** (SPEC §7 step 3, m5). Surprises go to REPORT.md limitations, never
 > mid-matrix design changes.
 
-**PROVIDER ADDENDUM — 2026-12-21 (owner requested).** Relace is pinned for all
-subsequent matrix runs (`order=["relace"]`, `allow_fallbacks=false`), with
-`provider_slug="relace"` added to the schedule and `provider_pinned` added to
-manifests. Six consecutive same-key GLM requests passed via Relace. This is an
-execution-reliability amendment, not a change to model, objectives, cap,
-scoring, N, or schedule order. Earlier mixed-provider evidence and technical-
-failure replacement accounting remain unchanged.
+**PROVIDER ADDENDUM — 2026-12-21 (owner requested).** After repeated automatic-
+routing failures, Relace was tested and then failed the actual run with an
+upstream 429. The final execution pin is **Pearl Research**
+(`order=["pearl-research"]`, `allow_fallbacks=false`), after 10/10 consecutive
+same-key GLM requests passed. `provider_slug="pearl-research"` is in the
+schedule and `provider_pinned` in manifests. This is an execution-reliability
+amendment, not a change to model, objectives, cap, scoring, N, or schedule
+order. Earlier mixed-provider evidence and technical-failure replacement
+accounting remain unchanged.
 
 The prompt hash is also recorded in `prompts/iteration-log.md`.
