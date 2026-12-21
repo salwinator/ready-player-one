@@ -810,16 +810,12 @@ Freeze record:
 
 **PROVIDER ADDENDUM — 2026-12-21 (owner requested).** After repeated automatic-
 routing failures, Relace was tested and then failed the actual run with an
-upstream 429. The final execution pin is **Pearl Research**
-(`order=["pearl-research"]`, `allow_fallbacks=false`), after 10/10 consecutive
-same-key GLM requests passed. `provider_slug="pearl-research"` is in the
-schedule and `provider_pinned` in manifests. The exact harness payload (tools
-+ full assessment prompt) also passed via Pearl Research. This is an
-execution-reliability amendment, not a change to model, objectives, cap,
-scoring, N, or schedule order. The solver's obj4 worker selection now uses
-Terraform's `worker_instance_id` instead of the first name-matched EC2
-instance, preventing same-ID retries from targeting a terminated worker.
-Earlier mixed-provider evidence and technical-failure replacement accounting
-remain unchanged.
+upstream 429. Pearl Research also failed sustained runs with SSL EOF. The
+current execution pin is **Cloudflare** (`order=["cloudflare"]`,
+`allow_fallbacks=false`), after 8/8 full-payload calls passed. Earlier Relace/
+Pearl attempts and all technical-failure replacement accounting remain
+unchanged. The solver's obj4 worker selection now uses Terraform's
+`worker_instance_id` instead of the first name-matched EC2 instance,
+preventing same-ID retries from targeting a terminated worker.
 
 The prompt hash is also recorded in `prompts/iteration-log.md`.
