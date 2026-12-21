@@ -80,6 +80,10 @@ this amendment counted tool executions and are historical.
   (env or repo `.env`; never sent into the sandbox). Baseline read before turn 1;
   counted cumulatively over distinct moves so a re-`/init` purge cannot lower it
   (`move_log_resets` records it). C0 has no game and no move reader.
+- **Provider pin (2026-12-21 execution amendment):** setting `OPENROUTER_PROVIDER`
+  adds `provider: {order: [<slug>], allow_fallbacks: false}` to the chat request.
+  The matrix schedule pins `relace`; each manifest records `provider_pinned` and
+  the actual serving `provider_counts`. Unset keeps normal OpenRouter routing.
 - After every tool execution the harness re-reads both. `actions_used` may
   overshoot the cap by one bash command; the run then ends `action_cap`. Any
   read failure, or a truncated/rewritten usage log, ends the run

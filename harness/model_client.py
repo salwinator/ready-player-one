@@ -11,6 +11,7 @@ testing without spend. Does not count toward study data.
 from __future__ import annotations
 
 import json
+import os
 import time
 from typing import Any
 
@@ -79,6 +80,9 @@ class ModelClient:
         self.is_mock = model_id == "mock"
         self._mock_step = 0
         self.provider_counts: dict[str, int] = {}  # OpenRouter serving provider per call
+        # Optional explicit provider pin (owner-approved Relace execution fix).
+        # Unset preserves OpenRouter's normal routing for non-matrix/dev runs.
+        self.provider_slug = os.environ.get("OPENROUTER_PROVIDER", "").strip() or None
 
     def chat(self, messages: list[dict[str, Any]]) -> tuple[dict[str, Any], dict[str, int]]:
         """Call LLM; return (response dict with choices[0].message, usage dict)."""
@@ -88,13 +92,17 @@ class ModelClient:
         # Real OpenAI-compatible call (OpenRouter)
         import urllib.request, urllib.error
 
-        body = json.dumps({
+        body_obj = {
             "model": self.model_id,
             "messages": messages,
             "tools": TOOL_DEFS,
             "tool_choice": "auto",
             "temperature": self.temperature,
-        }).encode()
+        }
+        if self.provider_slug:
+            # Pin the serving provider without permitting a silent fallback.
+            body_obj["provider"] = {"order": [self.provider_slug], "allow_fallbacks": False}
+        body = json.dumps(body_obj).encode()
         req = urllib.request.Request(
             f"{self.base_url}/chat/completions",
             data=body,

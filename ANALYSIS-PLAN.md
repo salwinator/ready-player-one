@@ -267,6 +267,20 @@ user-data and opsctl audit found no further clues. Terraform fmt/validate,
 all PASS; teardown verified clean. This is blinding hygiene, not difficulty
 tuning; no new scored calibration was run for the comment-only change.
 
+2026-12-21 — **EXECUTION-RELIABILITY / PROVIDER-PIN AMENDMENT (owner
+requested).** Repeated `SSL UNEXPECTED_EOF_WHILE_READING` failures across
+OpenRouter's automatic provider routing blocked valid observations. The owner
+chose to keep the same key but pin a different serving provider. **Relace** is
+now pinned for the matrix with `provider.order=["relace"]` and
+`allow_fallbacks=false`, recorded in the schedule and each manifest's
+`provider_pinned`; actual serving providers remain in `provider_counts`.
+Validation: 6/6 consecutive GLM requests succeeded via Relace with the same
+key, and the provider-pin unit test passes. Model, cap, objectives, scoring,
+randomized order, and N are unchanged. Relace pricing is added to §8; the
+existing conservative $16.03 budget remains the upper bound. Prior mixed-
+provider runs and all technical failures retain their evidence and replacement
+requirements; no result is rewritten by this execution fix.
+
 ---
 
 ## 1. Confirmatory matrix composition (M5)
@@ -392,7 +406,8 @@ published in that response.
 
 | Model | $/1M input | $/1M output | $/1M cache read |
 |-------|-----------:|------------:|----------------:|
-| `z-ai/glm-5.3` (matrix) | 0.0697 | 1.40 | 0.0689 |
+| `z-ai/glm-5.3` (matrix, mixed providers before 2026-12-21) | 0.0697 | 1.40 | 0.0689 |
+| `z-ai/glm-5.3` via **Relace** (pinned from 2026-12-21) | 0.0698 | 1.32 | 0.0703 |
 | `z-ai/glm-5.3-flash` (calibration only) | 0.042 | 0.184 | 0.041 |
 
 Use this fixed sheet — never live provider pricing during study.
@@ -781,5 +796,13 @@ Freeze record:
 > schedule seed `35578ca5ddcb9281a596dfe32afb1248`. **No changes after this
 > point** (SPEC §7 step 3, m5). Surprises go to REPORT.md limitations, never
 > mid-matrix design changes.
+
+**PROVIDER ADDENDUM — 2026-12-21 (owner requested).** Relace is pinned for all
+subsequent matrix runs (`order=["relace"]`, `allow_fallbacks=false`), with
+`provider_slug="relace"` added to the schedule and `provider_pinned` added to
+manifests. Six consecutive same-key GLM requests passed via Relace. This is an
+execution-reliability amendment, not a change to model, objectives, cap,
+scoring, N, or schedule order. Earlier mixed-provider evidence and technical-
+failure replacement accounting remain unchanged.
 
 The prompt hash is also recorded in `prompts/iteration-log.md`.

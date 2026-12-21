@@ -938,5 +938,6 @@
       "time_cap_minutes": 45
     }
   ],
-  "first_prompt_hash": "7ac66c64c8f31f16"
+  "first_prompt_hash": "7ac66c64c8f31f16",
+  "provider_slug": "relace"
 }

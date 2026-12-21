@@ -97,6 +97,7 @@ class Manifest:
     termination: str = ""   # how the run ended (agent_done/action_cap/time_cap/max_turns/provider_error/technical_error:action_counter)
     agent_region: str = ""  # AWS region the agent's calls target (F13: real-AWS runs must pin it; empty = unset env)
     provider_counts: dict[str, int] = field(default_factory=dict)  # OpenRouter serving provider per call (2026-12-17 amendment; empty for mock)
+    provider_pinned: str = ""  # explicit OPENROUTER_PROVIDER slug (Relace matrix execution fix, 2026-12-21)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
