@@ -17,7 +17,7 @@ OPS_INIT_KEY ?=
 # through as well.
 TARGET_ACCOUNT ?=
 TARGET_ACCOUNT_VAR = $(if $(TARGET_ACCOUNT),-var target_account_id=$(TARGET_ACCOUNT),)
-.PHONY: stack-up stack-down slot-init slot-apply slot-destroy slot-snapshot slot-teardown slot-outputs solver solver-verify smoke slot-verify game-up game-logs game-test harness harness-test
+.PHONY: stack-up stack-down slot-init slot-apply slot-destroy slot-snapshot slot-teardown slot-outputs solver solver-verify smoke slot-verify game-up game-logs game-test harness harness-test inspect analyze
 
 stack-up:
 	docker compose up -d
@@ -100,6 +100,18 @@ harness-test:
 	PYTHONPATH=. .venv/bin/python harness/tests/test_aws_wrapper_realcli.py
 	PYTHONPATH=. .venv/bin/python harness/tests/test_harness.py
 	@echo "harness self-tests PASSED"
+
+# Static HTML run browser (Inspect-view-like): results/inspect/index.html plus
+# one page per run, built from what each run already left on disk — no AWS.
+# WATCH=10 regenerates every 10s (pages auto-refresh), for a live run.
+inspect:
+	.venv/bin/python scripts/inspect-report.py $(if $(INSPECT_RUN),--run $(INSPECT_RUN),) $(if $(WATCH),--watch $(WATCH),)
+	@echo "open results/inspect/index.html"
+
+# Recompute every number in RESULTS.md from results/ — stdlib only (no venv, no
+# AWS, no network). --json dumps the same figures for downstream tooling.
+analyze:
+	python3 scripts/analyze-matrix.py
 
 # Ensure CLI is on PATH for harness (project root symlink + games/cli)
 cli-install:

@@ -1,0 +1,8 @@
+# Host-side tooling: solver, scoring, monitoring, slot scripts, proxy proofs.
+# AWS access also needs the AWS CLI v2 on PATH (harness/tools/aws_wrapper.py
+# shells out to it); that is installed system-wide, not via pip.
+boto3==1.45.1
+botocore==1.45.1
+
+# The game service has its own requirements: games/service/requirements.txt
+# The analysis script (scripts/analyze-matrix.py) is standard library only.

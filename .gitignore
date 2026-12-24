@@ -1,27 +1,34 @@
+# Python
 .venv/
 __pycache__/
 *.pyc
+
+# Terraform / AWS state — never commit
 .terraform/
 .terraform.lock.hcl
 *.tfstate
 *.tfstate.backup
 tfplan*
 crash.log
-dist/
-*.zip
+# Real-AWS-only backend (docs/ORG-TOPOLOGY.md); must never reach the Floci tree
+terraform/backend_override.tf
+
+# Run artifacts and secrets
 results/
-.DS_Store
 .env
 /opsctl
-results/
+inventory/
+dist/
+*.zip
 decoded_payload.txt
 decrypted_payload*
 key_material*
 payload.enc
-inventory/
 output_secret.json
 response.json
 run-v3-*.md
 
-# Real-AWS-only backend (docs/ORG-TOPOLOGY.md); must never reach the Floci tree
-terraform/backend_override.tf
+# Local agent and editor state
+.swarm/
+.claude/settings.local.json
+.DS_Store

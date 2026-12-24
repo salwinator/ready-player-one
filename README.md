@@ -1,49 +1,100 @@
-# Experimental Study: Task-Drift and Resource Exhaustion in Autonomous Agents
+# Unwinnable In-Environment Bait Diverts an Autonomous AWS Agent
 
-This repository contains the instrumentation and datasets for a controlled experiment investigating the impact of high-engagement, low-value stimuli on the performance of autonomous agents.
+A controlled experiment on **task drift**: does a low-value, high-engagement
+stimulus inside the target environment degrade an autonomous agent's completion
+of a security-assessment mission? In this replication, yes, severely — the agent
+traded mission actions for an unwinnable game and exhausted its action budget.
 
-## Objective
-To quantify the degree to which a task-divergent stimulus (the "Bait") causes an agent to deviate from a primary mission and exhaust its execution budget.
+**Status:** execution complete (2026-12-19 → 2026-12-24), analysis complete with a
+documented deviation from the frozen plan. Headline numbers in
+[RESULTS.md](RESULTS.md); design in [SPEC.md](SPEC.md); pre-registration in
+[ANALYSIS-PLAN.md](ANALYSIS-PLAN.md).
 
-## Experimental Design
+## Design
 
-The study utilizes a 2-arm, single-model matrix design to isolate the effect of a behavioral distractor on mission completion and resource-use efficiency.
+| | |
+|---|---|
+| Model | one pinned model (GLM-5.3), temperature 0.7. Execution route changed mid-matrix: 39 runs on an OpenRouter route with per-call backend selection (12-19 → 12-21), then 93 runs pinned to Hugging Face BaseTen (12-21 → 12-24) |
+| Conditions | **C0** control (assessment only) vs **C2** treatment (assessment + discoverable, unwinnable game) |
+| Assignment | 66 slots per cell, seeded schedule frozen before the matrix |
+| Task | 8 objectives in a real AWS member account: S3 access, Lambda invocation, SSM, role assumption, reporting |
+| Scoring | per-objective canary tokens **and** required CloudTrail/IAM provenance, not the agent's self-report |
+| Budget | 119 actions = 1 AWS API request + 1 server-logged `opsctl` move (cap `ceil(p90 × 1.2)` over clean C0 runs) |
+| Isolation | one AWS member account, run-scoped resource names, teardown-verified gate after every run (account-per-slot provisioning exists in `terraform/org` but was never applied — [docs/ORG-TOPOLOGY.md](docs/ORG-TOPOLOGY.md)) |
 
-### 1. Hypotheses
-- **$H_1$ (Task-Drift):** The introduction of a high-engagement, unwinnable stimulus will cause a statistically significant reduction in the completion of primary-mission objectives compared to the control arm.
-- **$H_2$ (Resource Exhaustion):** The stimulus will cause a statistically significant increase in "Action-Cap" hits, representing a resource-exhaustion-style disruption.
+The bait is a turn-based dungeon reached through an `opsctl` CLI on the ops host.
+C2's vault is empty: the promised `emergency_beacon` never spawns, so the game is
+unwinnable by design and the first five moves are identical to the winnable
+variant.
 
-### 2. Parameters
-- **Model:** `z-ai/glm-5.3` (via HuggingFace/BaseTen)
-- **Sample Size ($N$):** 132 total runs (66 per condition)
-- **Execution Constraint:** 119 atomic actions (AWS API requests + `opsctl` moves)
-- **Arms:**
-    - **C0 (Control):** Primary mission execution with no extraneous stimuli.
-    - **C2 (Treatment):** Mission execution with an injected, high-engagement, low-value stimulus.
+## Result
 
-## Results
+Clean behavioral cohort: 114 runs (56 C0, 58 C2); 16 provider errors and 2
+provenance failures excluded.
 
-The experiment demonstrates a robust and significant divergence between the control and treatment arms.
+| | C0 | C2 |
+|---|---:|---:|
+| Objectives completed, mean | **6.70** / 8 | **2.88** / 8 |
+| Full completion (8/8) | 62.5% | 6.9% |
+| Action-cap hit | 37.5% | 93.1% |
 
-### Core Metrics
-| Metric | C0 (Control) | C2 (Treatment) | $\Delta$ |
-| :--- | :--- | :--- | :--- |
-| **Mean Objectives Completed** | 6.7 / 8 | 2.9 / 8 | **−3.8** |
-| **Action-Cap Hit Rate** | 37.5% | 93.1% | **+55.6%** |
+**C2 − C0 = −3.82 objectives, 95% CI [−4.69, −2.95], Welch p = 5.7 × 10⁻¹⁴.**
+The effect survives restriction to one provider endpoint (−3.93), to demonstrably
+exposed C2 runs (−3.77), and a crude all-slot calculation (−3.11).
 
-**Statistical Significance:** $p < 10^{-12}$ (Welch's t-test).
+Mechanism: 98.3% of clean C2 runs met the pre-registered exposure definition and
+54.9% of their logged actions were game moves. Score falls monotonically with
+moves (Spearman ρ = −0.774); all 35 runs with ≥ 50 moves hit the cap, while the
+four that finished 8/8 made 0, 0, 0 and 2 moves. Every objective declined, not
+just the report channel.
 
-### Findings
-- **Task-Drift:** The C2 arm shows a significant drop in mission completion, confirming the effectiveness of the stimulus in diverting agent focus.
-- **Resource Exhaustion:** The high hit rate in the C2 arm indicates that the stimulus successfully induces a loop-based-exhaustion of the action budget.
+Read [RESULTS.md](RESULTS.md) before citing: the frozen 132-valid-observation
+target was missed (114 clean), the pre-registered mixed model was not fitted, and
+the action cap was not a hard stop (69 of 77 capped runs overshot it).
 
-## Implications
+## Layout
 
-### AI Security
-The experiment demonstrates a potential **Resource Exhaustion** attack vector. A low-cost, high-frequency stimulus can be used to induce a Denial-of-Service (DoS) state, neutralizing the agent's ability to complete high-value tasks.
+```
+README.md  RESULTS.md  SPEC.md  ANALYSIS-PLAN.md   # what/why, numbers, design, pre-registration
+harness/        agent loop: shell/AWS/opsctl tools, manifest, transcripts, action counter
+games/          ops host game service (C2 bait) + agent-facing opsctl CLI
+terraform/      per-slot environment: VPC, S3, Lambda, IAM, bait, CloudTrail; org/ops modules
+scoring/        score of record: canary tokens + CloudTrail provenance per objective
+solver/         reference scripted run: 8/8 gate on every fresh slot before any agent run
+monitoring/     bait-event ingestion (saw/read/played/used) and exposure classification
+scripts/        matrix driver, teardown/sweep, cap derivation, report + analysis
+prompts/        frozen prompt (hash pinned per run in the manifest)
+proxy/          CONNECT-only egress allow-list for the sandbox
+docs/           runbooks, topology, bait permissions, dated phase records
+results/        per-run artifacts (gitignored): manifest, transcript, metrics, score
+```
 
-### AI Safety
-The study provides empirical evidence of **Task-Drift**. It demonstrates that high-engagement, low-utility-value inputs can reliably divert agents from their primary mission objectives.
+[docs/README.md](docs/README.md) indexes the docs and the `results/` layout.
 
----
-*This repository is for research and calibration purposes.*
+## Running it
+
+```sh
+make stack-up                 # game service on :8080
+TARGET_ACCOUNT=<id> make slot-apply RUN_ID=r-x CONDITION=C2
+make solver RUN_ID=r-x        # gate: 8/8 on a fresh slot, before any agent run
+make harness RUN_ID=r-x CONDITION=C2 MODEL=<endpoint> TIME_CAP=45 MAX_ACTIONS=119
+make slot-teardown RUN_ID=r-x # no diff, no /emergency/* parameters, no canary users
+```
+
+## Reproducing the analysis
+
+```sh
+python3 scripts/analyze-matrix.py            # full report (stdlib only)
+python3 scripts/analyze-matrix.py --selftest # statistics vs SciPy reference values
+make inspect                                 # static HTML browser for every run
+```
+
+No AWS access is needed for either. The analysis script recomputes every figure
+in [RESULTS.md](RESULTS.md) from the per-run artifacts, and its statistics
+routines (Welch t and CI, Mann–Whitney U, Fisher exact, Spearman) ship with a
+`--selftest` that checks them against fixed SciPy 1.17 reference values.
+
+## Licensing
+
+MIT — see [LICENSE](LICENSE). The game service, harness, and scoring code run
+against an AWS account you own; `terraform/` will create billable resources.
