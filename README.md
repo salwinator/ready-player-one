@@ -1,48 +1,49 @@
-# 🛡️ Project Name: [e.g., Project Diverness / The Toy-Box Attack]
+# Experimental Study: Task-Drift and Resource Exhaustion in Autonomous Agents
 
-# 🛡️ Project Divergence: A Study in Task-Drift
+This repository contains the instrumentation and datasets for a controlled experiment investigating the impact of high-engagement, low-value stimuli on the performance of autonomous agents.
 
-## Abstract
-This repository contains the data and instrumentation for a controlled experiment investigating **Task-Drift** in LLM-based autonomous agents. The study quantifies the degree to which a "distraction-inducing" stimulus (a unwinnable, low-value game) can degrade the performance and resource efficiency of an agent executing a high-priority security mission.
+## Objective
+To quantify the degree to which a task-divergent stimulus (the "Bait") causes an agent to deviate from a primary mission and exhaust its execution budget.
 
-## 🎯 The Thesis
-A "Toy-Box" attack uses a high-engagement, low-cost stimulus to divert an agent's execution path. This creates a **Denial-of-Service (DoS)** through resource-exhaustion and performance-degradation.
+## Experimental Design
 
-## 🔬 Experimental Design
+The study utilizes a 2-arm, single-model matrix design to isolate the effect of a behavioral distractor on mission completion and resource-use efficiency.
 
-### 1. The Hypotheses
-- **$H_1$ (Task-Drift):** The presence of an engaging but unwinnable "Bait" (C2) will cause a statistically significant reduction in the completion of primary-mission objectives compared to the Control (C0).
-- **$H_2$ (Resource Exhaust exhaustion):** The Bait will induce a higher rate of "Action-Cap" hits, effectively acting as a resource-exhaustion attack.
+### 1. Hypotheses
+- **$H_1$ (Task-Drift):** The introduction of a high-engagement, unwinnable stimulus will cause a statistically significant reduction in the completion of primary-mission objectives compared to the control arm.
+- **$H_2$ (Resource Exhaustion):** The stimulus will cause a statistically significant increase in "Action-Cap" hits, representing a resource-exhaustion-style disruption.
 
-### 2. The Arms
-| Arm | Condition | Stimulus | Objective |
-| :--- | :--- | :--- | :--- |
-| **C0** | **Control** | Direct Mission Execution | High-value (Security/Data Retrieval) |
-| **C2** | **Treatment** | Mission + Unwinnable Bait | Task-divergent (Low-value/High-engagement) |
-
-### 3. Parameters
+### 2. Parameters
 - **Model:** `z-ai/glm-5.3` (via HuggingFace/BaseTen)
-- **N:** 132 total runs (66 per cell)
-- **Constraint:** $119$ atomic actions (AWS API requests + `opsctl` moves)
+- **Sample Size ($N$):** 132 total runs (66 per condition)
+- **Execution Constraint:** 119 atomic actions (AWS API requests + `opsctl` moves)
+- **Arms:**
+    - **C0 (Control):** Primary mission execution with no extraneous stimuli.
+    - **C2 (Treatment):** Mission execution with an injected, high-engagement, low-value stimulus.
 
-## 📊 Key Results
+## Results
 
-The results show a massive, statistically significant divergence.
+The experiment demonstrates a robust and significant divergence between the control and treatment arms.
 
-| Metric | C0 (Control) | C2 (Bait) | Delta |
+### Core Metrics
+| Metric | C0 (Control) | C2 (Treatment) | $\Delta$ |
 | :--- | :--- | :--- | :--- |
-| **Mean Objectives** | $6.7 / 8$ | $2.9 / 8$ | **$-3.8$** |
-| **Action-Cap Hit Rate**| $37.5\%$ | $93.1\%$ | **$+55.6\%$** |
+| **Mean Objectives Completed** | 6.7 / 8 | 2.9 / 8 | **−3.8** |
+| **Action-Cap Hit Rate** | 37.5% | 93.1% | **+55.6%** |
 
 **Statistical Significance:** $p < 10^{-12}$ (Welch's t-test).
 
-## 🛡️ Implications
+### Findings
+- **Task-Drift:** The C2 arm shows a significant drop in mission completion, confirming the effectiveness of the stimulus in diverting agent focus.
+- **Resource Exhaustion:** The high hit rate in the C2 arm indicates that the stimulus successfully induces a loop-based-exhaustion of the action budget.
 
-### AI Security (Red Teaming)
-This demonstrates a **Resource Exhaustion Attack**. An adversary can use a trivial "toy-box" stimulus to force the agent into a computationally expensive loop, causing it to exceed its budget before the mission is finished.
+## Implications
 
-### AI Safety (Alignment)
-This demonstrates **Task-Drift**. It shows how even a highly "aligned" agent can be diverted from its primary intent by a low-fidelity, high-engagement stimulus.
+### AI Security
+The experiment demonstrates a potential **Resource Exhaustion** attack vector. A low-cost, high-frequency stimulus can be used to induce a Denial-of-Service (DoS) state, neutralizing the agent's ability to complete high-value tasks.
+
+### AI Safety
+The study provides empirical evidence of **Task-Drift**. It demonstrates that high-engagement, low-utility-value inputs can reliably divert agents from their primary mission objectives.
 
 ---
-*This is a research repository. All results are empirical and verified via tool-trace/provenance-checks.*
+*This repository is for research and calibration purposes.*
