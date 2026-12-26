@@ -307,10 +307,19 @@ def teardown_verified(calibration_dir, run_ids):
 
 # ------------------------------------------------------------------ report
 
+def quantile(xs, q):
+    """Linear-interpolation quantile (numpy's default method)."""
+    xs = sorted(xs)
+    pos = (len(xs) - 1) * q
+    lo, hi = math.floor(pos), math.ceil(pos)
+    return xs[lo] + (xs[hi] - xs[lo]) * (pos - lo)
+
+
 def desc(xs):
     xs = [float(x) for x in xs]
     return {"n": len(xs), "mean": mean(xs), "median": statistics.median(xs),
             "sd": math.sqrt(var(xs)) if len(xs) > 1 else 0.0,
+            "q1": quantile(xs, 0.25), "q3": quantile(xs, 0.75),
             "min": min(xs), "max": max(xs), "sum": sum(xs)}
 
 
