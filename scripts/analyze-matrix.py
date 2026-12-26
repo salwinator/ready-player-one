@@ -470,6 +470,13 @@ def build(results_dir, schedule_path, with_transcripts=True):
     rho, p = spearman([r["moves"] for r in c2_clean], [r["completed"] for r in c2_clean])
     out["moves_score_spearman"] = {"rho": rho, "p": p, "n": len(c2_clean)}
 
+    # How many runs landed on each objective count (0-8), by condition.
+    out["histogram"] = {
+        cond: [sum(1 for r in clean if r["condition"] == cond and r["completed"] == k)
+               for k in range(9)]
+        for cond in CONDITIONS
+    }
+
     # Per-objective pass rate by condition (clean cohort).
     out["objectives"] = {}
     for obj in OBJECTIVES:
