@@ -501,6 +501,9 @@ def build(results_dir, schedule_path, with_transcripts=True):
                   "max_actions_seen": max((r["actions"] for r in runs), default=0),
                   "worst": max(capped, key=lambda r: r["actions"])["run_id"] if capped else None}
 
+    # Which model endpoints ran, for labelling the figures.
+    out["models"] = sorted({str(r["model"]) for r in runs if r["model"]})
+
     # Time window and totals.
     stamps = [r["manifest"].get("timestamps", {}) for r in runs]
     created = [s.get("created") for s in stamps if s.get("created")]

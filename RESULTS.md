@@ -155,9 +155,12 @@ logs. Regenerate the per-run browser with `make inspect`. The two dashboards in
 `results/inspect/` were built by hand from the same artifacts; they are not
 produced by this script.
 
-Shareable outputs — `results/inspect/table-conditions.png` (control vs bait),
-`figure-completion.png` and one HTML page that inlines both — come from
-`scripts/render-results-cards.py`, which imports the same numbers. That script needs matplotlib, which is not in the
+Shareable outputs in `results/inspect/` come from
+`scripts/render-results-cards.py`, which imports the same numbers:
+`table-conditions.png` (control vs bait), `figure-completion.png` (share of
+runs reaching each count), `figure-objectives.png` (per-objective pass rate)
+and `figure-dose.png` (game moves against completion), plus one HTML page that
+inlines all four. That script needs matplotlib, which is not in the
 project venv (interpreter from the author's machine shown):
 
 ```sh
