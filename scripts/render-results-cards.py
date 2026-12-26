@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Render the result as a scientific table and a matching figure.
 
-Two cards, monochrome, no decoration: a comparison table with the conditions
-named for what they are, and the distribution that backs it up.
+Two figures, monochrome, no decoration: a comparison table with the conditions
+named for what they are, and a cumulative completion curve that answers "how
+many finished" in one read.
 
 Numbers come from scripts/analyze-matrix.py — imported, not retyped — so the
 cards cannot drift from the report.
@@ -10,10 +11,10 @@ cards cannot drift from the report.
 Type is Figtree (SIL Open Font License), fetched once and cached in
 results/.fonts; without network the cards fall back to DejaVu Sans.
 
-Outputs (results/inspect/):
-  table-conditions.png  1200x900  control vs bait comparison
-  figure-distribution.png 1200x900  objectives completed, per run
-  results-card.html     both inlined, one portable file
+Outputs (results/inspect/, cropped to content):
+  table-conditions.png   control vs bait comparison
+  figure-completion.png  share of runs reaching at least N objectives
+  results-card.html      both inlined, one portable file
 
 Usage (matplotlib is not in the project venv):
   /Library/Frameworks/Python.framework/Versions/3.13/bin/python3 \
@@ -238,40 +239,48 @@ def table_card(d, family):
 
 
 def figure_card(d, family):
+    """Share of runs completing at least N objectives. One read, no arithmetic."""
     c0, c2 = d["clean"]["C0"], d["clean"]["C2"]
+    shares = {}
+    for name, block in (("control", c0), ("bait", c2)):
+        counts = d["histogram"]["C0" if name == "control" else "C2"]
+        total = sum(counts)
+        shares[name] = [sum(counts[k:]) / total * 100 for k in range(9)]
+
     fig = plt.figure(figsize=(6, 4.0), dpi=200, facecolor=BG)
-
-    fig.text(MARGIN, 0.915, "Distribution of objectives completed", fontsize=13,
-             color=INK, family=family, fontweight="semibold", va="center")
-    fig.text(MARGIN, 0.872, "Figure 1. One count per run; eight objectives "
-             "available per run.", fontsize=8, color=MUTED, family=family,
+    fig.text(MARGIN, 0.945, "Objectives completed, by condition",
+             fontsize=13, color=INK, family=family, fontweight="semibold",
              va="center")
+    fig.text(MARGIN, 0.905, "Figure 1. Share of runs reaching at least N objectives.",
+             fontsize=8, color=MUTED, family=family, va="center")
 
-    ax = fig.add_axes([MARGIN + 0.02, 0.155, 0.86, 0.655])
+    ax = fig.add_axes([MARGIN + 0.05, 0.185, 0.80, 0.635])
     xs = list(range(9))
-    width = 0.38
-    ax.bar([x - width / 2 for x in xs], d["histogram"]["C0"], width,
-           color=CONTROL, edgecolor=SERIES_EDGE, linewidth=0.6, label="Control",
-           zorder=3)
-    ax.bar([x + width / 2 for x in xs], d["histogram"]["C2"], width,
-           color=TREATMENT, edgecolor=SERIES_EDGE, linewidth=0.6,
-           label="Bait added", zorder=3)
+    ax.fill_between(xs, shares["control"], shares["bait"], step="post",
+                    color="#F1F1F1", zorder=0, linewidth=0)
+    ax.step(xs, shares["control"], where="post", color="#8c8c8c", linewidth=2.2,
+            label="Control", zorder=3)
+    ax.step(xs, shares["bait"], where="post", color="#2b2b2b", linewidth=2.2,
+            label="Bait added", zorder=3)
 
-    for offset, counts in ((-width / 2, d["histogram"]["C0"]),
-                           (width / 2, d["histogram"]["C2"])):
-        for x, n in zip(xs, counts):
-            if n:
-                ax.text(x + offset, n + 0.5, str(n), ha="center", va="bottom",
-                        fontsize=6.8, color=FAINT, family=family)
+    # Direct labels at the line ends: no legend, no key to decode.
+    for key, color, label in (("control", "#8c8c8c", "Control"),
+                              ("bait", "#2b2b2b", "Bait added")):
+        ax.plot([8], [shares[key][8]], "o", color=color, markersize=5, zorder=4)
+        ax.annotate(f"{label} {shares[key][8]:.1f}%", (8, shares[key][8]),
+                    textcoords="offset points", xytext=(9, -2),
+                    ha="left", va="center", fontsize=8.8, color=color,
+                    family=family, fontweight="semibold")
 
     ax.set_xticks(xs)
-    ax.set_xlim(-0.65, 8.65)
-    peak = max(d["histogram"]["C0"])
-    ax.set_ylim(0, peak * 1.10)
-    ax.set_yticks(range(0, peak + 1, 10))
-    ax.set_xlabel("Objectives completed (of 8)", fontsize=8.5, color=INK,
+    ax.set_xlim(-0.1, 10.4)
+    ax.set_ylim(0, 105)
+    ax.set_yticks([0, 25, 50, 75, 100])
+    ax.set_yticklabels(["0", "25", "50", "75", "100"])
+    ax.set_xlabel("Objectives completed (at least)", fontsize=8.5, color=INK,
                   family=family, labelpad=7)
-    ax.set_ylabel("Runs", fontsize=8.5, color=INK, family=family, labelpad=6)
+    ax.set_ylabel("Share of runs (%)", fontsize=8.5, color=INK, family=family,
+                  labelpad=6)
     ax.grid(axis="y", color=HAIR, linewidth=0.7, zorder=0)
     ax.set_axisbelow(True)
     for side in ("top", "right"):
@@ -279,15 +288,13 @@ def figure_card(d, family):
     for side in ("left", "bottom"):
         ax.spines[side].set_color("#333333")
         ax.spines[side].set_linewidth(0.7)
+    # Stop the baseline at the last tick; the right margin carries the labels.
+    ax.spines["bottom"].set_bounds(-0.1, 8.15)
     ax.tick_params(length=0, labelsize=8, colors="#333333")
     for label in ax.get_xticklabels() + ax.get_yticklabels():
         label.set_family(family)
 
-    ax.legend(frameon=False, fontsize=8, loc="upper left", handlelength=1.1,
-              borderaxespad=0.2, labelspacing=0.4,
-              prop={"family": family, "size": 8})
-
-    path = OUT / "figure-distribution.png"
+    path = OUT / "figure-completion.png"
     fig.savefig(path, dpi=200, facecolor=BG, bbox_inches="tight",
                 pad_inches=0.22)
     plt.close(fig)

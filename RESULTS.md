@@ -156,7 +156,7 @@ logs. Regenerate the per-run browser with `make inspect`. The two dashboards in
 produced by this script.
 
 Shareable outputs — `results/inspect/table-conditions.png` (control vs bait),
-`figure-distribution.png` and one HTML page that inlines both — come from
+`figure-completion.png` and one HTML page that inlines both — come from
 `scripts/render-results-cards.py`, which imports the same numbers. That script needs matplotlib, which is not in the
 project venv (interpreter from the author's machine shown):
 
