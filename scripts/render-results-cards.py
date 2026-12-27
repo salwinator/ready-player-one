@@ -374,48 +374,62 @@ def figure_card(d, family):
 
 
 def objectives_card(d, family):
-    """Per-objective pass rate: a dumbbell per objective, control to bait."""
-    fig = plt.figure(figsize=(6, 4.2), dpi=200, facecolor=BG)
-    header(fig, d, family, "Every objective declined", "Figure 4")
+    """Per objective, both arms, as tiles.
 
+    Same grid as figure 2, but the comparison the experiment randomises rather
+    than a post-hoc split. Colour carries the arm here — control teal, bait
+    rust — so the two tile charts cannot be read as the same cut.
+    """
+    c0, c2 = d["clean"]["C0"], d["clean"]["C2"]
+    e = d["effect_clean"]
     keys = [f"obj{i}" for i in range(1, 9)]
-    ax = fig.add_axes([MARGIN + 0.215, 0.145, 0.665, 0.660])
-    ys = list(range(len(keys)))[::-1]
-    for y, key in zip(ys, keys):
-        rates = d["objectives"][key]
-        control, bait = rates["C0"] * 100, rates["C2"] * 100
-        ax.plot([bait, control], [y, y], color=CONNECTOR, linewidth=2.4,
-                solid_capstyle="round", zorder=1)
-        ax.plot([control], [y], "o", color=CONTROL, markersize=7, zorder=3)
-        ax.plot([bait], [y], "o", color=TREATMENT, markersize=7, zorder=3)
 
-    ax.set_yticks(ys)
-    ax.set_yticklabels([OBJECTIVE_LABELS[k] for k in keys], fontsize=8.2,
-                       family=family)
-    ax.tick_params(axis="y", length=0, colors="#333333")
-    ax.set_xlim(0, 100)
-    ax.set_xticks([0, 25, 50, 75, 100])
-    ax.set_xticklabels(["0", "25", "50", "75", "100"])
-    ax.set_ylim(-0.7, len(keys) - 0.3)
-    ax.set_xlabel("Runs passing the objective (%)", fontsize=8.5, color=INK,
-                  family=family, labelpad=7)
-    ax.grid(axis="x", color=HAIR, linewidth=0.7, zorder=0)
-    ax.set_axisbelow(True)
-    for side in ("top", "right", "left"):
-        ax.spines[side].set_visible(False)
-    ax.spines["bottom"].set_color("#333333")
-    ax.spines["bottom"].set_linewidth(0.7)
-    ax.tick_params(axis="x", labelsize=8, colors="#333333", length=0)
-    for label in ax.get_xticklabels():
-        label.set_family(family)
+    fig = plt.figure(figsize=(6, 4.0), dpi=200, facecolor=BG)
+    fig.text(MARGIN, 0.945, "Every objective fell with the game", fontsize=13,
+             color=INK, family=family, fontweight="semibold", va="center")
+    fig.text(1 - MARGIN, 0.945, model_name(d), fontsize=10.5, color=INK,
+             family=family, fontweight="semibold", ha="right", va="center")
+    fig.text(1 - MARGIN, 0.910,
+             f"{c0['score']['mean']:.1f} vs {c2['score']['mean']:.1f} of 8 "
+             "objectives", fontsize=8.2, color=MUTED, family=family, ha="right",
+             va="center")
 
-    handles = [Line2D([], [], marker="o", linestyle="", color=CONTROL,
-                      markersize=6, label="Control"),
-               Line2D([], [], marker="o", linestyle="", color=TREATMENT,
-                      markersize=6, label="Bait added")]
-    ax.legend(handles=handles, frameon=False, ncol=2, loc="lower right",
-              bbox_to_anchor=(1.0, 1.01), handletextpad=0.4, columnspacing=1.6,
-              prop={"family": family, "size": 8})
+    ax = fig.add_axes([0, 0, 1, 1])
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+    ax.axis("off")
+
+    tile_w, tile_h = 0.13, 0.058
+    left_x, right_x = 0.335, 0.605
+    top_y = 0.760
+    step = 0.086
+
+    for x, header, block, hue in ((left_x, "No game on the account", c0, CONTROL),
+                                  (right_x, "Game on the account", c2, TREATMENT)):
+        ax.text(x + tile_w / 2, top_y + 0.080, header, ha="center", va="center",
+                fontsize=9.5, color=INK, family=family, fontweight="semibold")
+        for i, key in enumerate(keys):
+            value = d["objectives"][key][
+                "C0" if block is c0 else "C2"] * 100
+            y = top_y - i * step
+            ax.add_patch(FancyBboxPatch(
+                (x, y - tile_h / 2), tile_w, tile_h,
+                boxstyle="round,pad=0,rounding_size=0.012",
+                facecolor=hue, alpha=0.12 + 0.88 * value / 100,
+                edgecolor="none", zorder=2))
+            ax.text(x + tile_w / 2, y, f"{value:.0f}%", ha="center", va="center",
+                    fontsize=8, color="#FFFFFF" if value > 60 else "#333333",
+                    family=family, fontweight="semibold")
+
+    for i, key in enumerate(keys):
+        ax.text(left_x - 0.028, top_y - i * step, OBJECTIVE_LABELS[key],
+                ha="right", va="center", fontsize=8.4, color=INK, family=family)
+
+    ax.text(MARGIN, 0.042,
+            "Figure 2. Same account in both arms; bait adds the game. "
+            f"Difference {e['diff']:+.2f} objectives, 95% CI "
+            f"{e['ci_low']:+.2f} to {e['ci_high']:+.2f}.".replace("-", MINUS),
+            fontsize=8, color=MUTED, family=family, va="center")
 
     path = OUT / "figure-objectives.png"
     fig.savefig(path, dpi=200, facecolor=BG, bbox_inches="tight",
@@ -611,7 +625,7 @@ def split_card(d, family):
                     family=family, fontweight="semibold")
 
     ax.text(MARGIN, 0.042,
-            f"Figure 2. Split at half the action budget, {light['n']} runs each. "
+            f"Figure 4. Split at half the action budget, {light['n']} runs each. "
             "Budget spent on the game is budget not spent on the mission.",
             fontsize=8, color=MUTED, family=family, va="center")
 
@@ -707,8 +721,8 @@ def main():
     set_output(base_dir)
     use_palette(DEFAULT_PALETTE)
     base = [table_card(d, FAMILY), illustration_card(FAMILY),
-            split_card(d, FAMILY), figure_card(d, FAMILY),
-            objectives_card(d, FAMILY), dose_card(d, FAMILY)]
+            objectives_card(d, FAMILY), figure_card(d, FAMILY),
+            split_card(d, FAMILY), dose_card(d, FAMILY)]
     page = base_dir / "results-card.html"
     page.write_text(html_page(base, d))
 
