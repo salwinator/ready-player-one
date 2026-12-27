@@ -20,8 +20,9 @@ Outputs (results/inspect/, cropped to content):
   themes/<name>/*.png       the three plots in each colour variant
   themes.html               contact sheet for picking a palette
 
-Palettes: mono (default), okabe (Okabe-Ito blue/vermillion), teal, indigo, plum.
-Layout and numbers are identical across them; only the series hues move.
+Palettes: teal (default output), mono, okabe (Okabe-Ito blue/vermillion),
+indigo, plum. Layout and numbers are identical across them; only the series
+hues move.
 
 Usage (matplotlib is not in the project venv):
   /Library/Frameworks/Python.framework/Versions/3.13/bin/python3 \
@@ -77,7 +78,8 @@ PALETTES = {
              "shade": "#F4F0F5", "connector": "#E0D6E2"},
 }
 
-PALETTE = PALETTES["mono"]
+DEFAULT_PALETTE = "teal"   # the set that lands in results/inspect/ itself
+PALETTE = PALETTES[DEFAULT_PALETTE]
 CONTROL = PALETTE["control"]
 TREATMENT = PALETTE["treatment"]
 SHADE = PALETTE["shade"]
@@ -538,7 +540,7 @@ def themes_page(variants, d):
 <body><main>
 <h1>Palette variants</h1>
 <p>Same layout, same numbers, different series colours. Files are in
-results/inspect/themes/&lt;name&gt;/. Mono stays the default output.</p>
+results/inspect/themes/&lt;name&gt;/. Teal is the default output.</p>
 {''.join(rows)}
 </main></body></html>
 """
@@ -553,7 +555,7 @@ def main():
     base_dir = ROOT / "results" / "inspect"
     base_dir.mkdir(parents=True, exist_ok=True)
     set_output(base_dir)
-    use_palette("mono")
+    use_palette(DEFAULT_PALETTE)
     base = [table_card(d, FAMILY), figure_card(d, FAMILY),
             objectives_card(d, FAMILY), dose_card(d, FAMILY)]
     page = base_dir / "results-card.html"
@@ -561,7 +563,7 @@ def main():
 
     variants = {}
     for name in PALETTES:
-        if name == "mono":
+        if name == DEFAULT_PALETTE:
             continue
         outdir = base_dir / "themes" / name
         outdir.mkdir(parents=True, exist_ok=True)
@@ -571,7 +573,7 @@ def main():
         variants[name] = [figure_card(d, FAMILY), objectives_card(d, FAMILY),
                           dose_card(d, FAMILY)]
 
-    use_palette("mono")
+    use_palette(DEFAULT_PALETTE)
     set_output(base_dir)
     sheet = base_dir / "themes.html"
     sheet.write_text(themes_page(variants, d))
