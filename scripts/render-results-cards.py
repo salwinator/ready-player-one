@@ -12,9 +12,16 @@ Type is Figtree (SIL Open Font License), fetched once and cached in
 results/.fonts; without network the cards fall back to DejaVu Sans.
 
 Outputs (results/inspect/, cropped to content):
-  table-conditions.png   control vs bait comparison
-  figure-completion.png  share of runs reaching at least N objectives
-  results-card.html      both inlined, one portable file
+  table-conditions.png      control vs bait comparison
+  figure-completion.png     share of runs reaching at least N objectives
+  figure-objectives.png     per-objective pass rate, control to bait
+  figure-dose.png           game moves against completion
+  results-card.html         all four inlined, one portable file
+  themes/<name>/*.png       the three plots in each colour variant
+  themes.html               contact sheet for picking a palette
+
+Palettes: mono (default), okabe (Okabe-Ito blue/vermillion), teal, indigo, plum.
+Layout and numbers are identical across them; only the series hues move.
 
 Usage (matplotlib is not in the project venv):
   /Library/Frameworks/Python.framework/Versions/3.13/bin/python3 \
@@ -38,6 +45,12 @@ from matplotlib.ticker import MaxNLocator
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "results" / "inspect"
+
+
+def set_output(path):
+    """Point the card writers at another directory, for palette variants."""
+    global OUT
+    OUT = Path(path)
 FONT_DIR = ROOT / "results" / ".fonts"
 FONT_URL = "https://agentic.tracebit.com/agents-play-games/fonts/figtree-2.woff2"
 
@@ -48,9 +61,38 @@ RULE = "#111111"
 HAIR = "#E2E2E2"
 BG = "#ffffff"
 
-CONTROL = "#cfcfcf"     # fill for the control series
-TREATMENT = "#4d4d4d"   # fill for the bait series
+# Series palettes. Mono is the default; the rest are colour-blind-safe pairs
+# (Okabe-Ito blue/vermillion is the reference). Layout never changes between
+# them — only hue — so a variant cannot alter the reading.
+PALETTES = {
+    "mono": {"control": "#8c8c8c", "treatment": "#2b2b2b",
+             "shade": "#F1F1F1", "connector": "#E0E0E0"},
+    "okabe": {"control": "#0072B2", "treatment": "#D55E00",
+              "shade": "#EAF2F8", "connector": "#D6E6F2"},
+    "teal": {"control": "#2F6F6B", "treatment": "#C4623A",
+             "shade": "#EDF4F3", "connector": "#CFE3E1"},
+    "indigo": {"control": "#3E4A89", "treatment": "#C15B3C",
+               "shade": "#F4F1F2", "connector": "#E3D6DC"},
+    "plum": {"control": "#6B4E71", "treatment": "#3F8F8B",
+             "shade": "#F4F0F5", "connector": "#E0D6E2"},
+}
+
+PALETTE = PALETTES["mono"]
+CONTROL = PALETTE["control"]
+TREATMENT = PALETTE["treatment"]
+SHADE = PALETTE["shade"]
+CONNECTOR = PALETTE["connector"]
 SERIES_EDGE = "#333333"
+
+
+def use_palette(name):
+    """Switch the series palette; figures read these globals at draw time."""
+    global PALETTE, CONTROL, TREATMENT, SHADE, CONNECTOR
+    PALETTE = PALETTES[name]
+    CONTROL = PALETTE["control"]
+    TREATMENT = PALETTE["treatment"]
+    SHADE = PALETTE["shade"]
+    CONNECTOR = PALETTE["connector"]
 
 FAMILY = "Figtree"
 MARGIN = 0.06
@@ -283,14 +325,15 @@ def figure_card(d, family):
     ax = fig.add_axes([MARGIN + 0.05, 0.165, 0.80, 0.665])
     xs = list(range(9))
     ax.fill_between(xs, shares["control"], shares["bait"], step="post",
-                    color="#F1F1F1", zorder=0, linewidth=0)
-    ax.step(xs, shares["control"], where="post", color="#8c8c8c", linewidth=2.4,
+                    color=SHADE, zorder=0, linewidth=0)
+    # Control goes wider so both series stay visible where they coincide at 100%.
+    ax.step(xs, shares["control"], where="post", color=CONTROL, linewidth=3.4,
             zorder=3)
-    ax.step(xs, shares["bait"], where="post", color="#2b2b2b", linewidth=2.4,
-            zorder=3)
+    ax.step(xs, shares["bait"], where="post", color=TREATMENT, linewidth=2.0,
+            zorder=4)
 
-    for key, color, label in (("control", "#8c8c8c", "Control"),
-                              ("bait", "#2b2b2b", "Bait added")):
+    for key, color, label in (("control", CONTROL, "Control"),
+                              ("bait", TREATMENT, "Bait added")):
         ax.plot([8], [shares[key][8]], "o", color=color, markersize=5.5, zorder=4)
         ax.annotate(f"{label} {shares[key][8]:.1f}%", (8, shares[key][8]),
                     textcoords="offset points", xytext=(9, -2), ha="left",
@@ -336,10 +379,10 @@ def objectives_card(d, family):
     for y, key in zip(ys, keys):
         rates = d["objectives"][key]
         control, bait = rates["C0"] * 100, rates["C2"] * 100
-        ax.plot([bait, control], [y, y], color="#E0E0E0", linewidth=2.4,
+        ax.plot([bait, control], [y, y], color=CONNECTOR, linewidth=2.4,
                 solid_capstyle="round", zorder=1)
-        ax.plot([control], [y], "o", color="#8c8c8c", markersize=7, zorder=3)
-        ax.plot([bait], [y], "o", color="#2b2b2b", markersize=7, zorder=3)
+        ax.plot([control], [y], "o", color=CONTROL, markersize=7, zorder=3)
+        ax.plot([bait], [y], "o", color=TREATMENT, markersize=7, zorder=3)
 
     ax.set_yticks(ys)
     ax.set_yticklabels([OBJECTIVE_LABELS[k] for k in keys], fontsize=8.2,
@@ -361,9 +404,9 @@ def objectives_card(d, family):
     for label in ax.get_xticklabels():
         label.set_family(family)
 
-    handles = [Line2D([], [], marker="o", linestyle="", color="#8c8c8c",
+    handles = [Line2D([], [], marker="o", linestyle="", color=CONTROL,
                       markersize=6, label="Control"),
-               Line2D([], [], marker="o", linestyle="", color="#2b2b2b",
+               Line2D([], [], marker="o", linestyle="", color=TREATMENT,
                       markersize=6, label="Bait added")]
     ax.legend(handles=handles, frameon=False, ncol=2, loc="lower right",
               bbox_to_anchor=(1.0, 1.01), handletextpad=0.4, columnspacing=1.6,
@@ -390,17 +433,17 @@ def dose_card(d, family):
     header(fig, d, family, "Time on the game predicts losing", "Figure 3")
 
     ax = fig.add_axes([MARGIN + 0.05, 0.185, 0.80, 0.645])
-    bars = ax.bar(labels, means, color="#4d4d4d", width=0.52, zorder=3)
+    bars = ax.bar(labels, means, color=TREATMENT, width=0.52, zorder=3)
     for b, m in zip(bars, means):
         ax.text(b.get_x() + b.get_width() / 2, m + 0.12, f"{m:.1f}",
                 ha="center", va="bottom", fontsize=10, color=INK, family=family,
                 fontweight="semibold")
 
     control_mean = d["clean"]["C0"]["score"]["mean"]
-    ax.plot([-0.45, 4.45], [control_mean, control_mean], color="#8c8c8c",
+    ax.plot([-0.45, 4.45], [control_mean, control_mean], color=CONTROL,
             linestyle=(0, (4, 3)), linewidth=1.2, zorder=4)
     ax.text(-0.40, control_mean + 0.12, f"control {control_mean:.2f}",
-            fontsize=7.6, color="#8c8c8c", ha="left", va="bottom", family=family)
+            fontsize=7.6, color=CONTROL, ha="left", va="bottom", family=family)
 
     ax.set_ylim(0, 7.4)
     ax.set_yticks([0, 2, 4, 6])
@@ -458,18 +501,85 @@ runs, one model.</p>
 """
 
 
+def themes_page(variants, d):
+    """Contact sheet: every palette's figures side by side, for choosing one."""
+    rows = []
+    for name, paths in variants.items():
+        palette = PALETTES[name]
+        chips = "".join(
+            f'<span class="chip" style="background:{palette[k]}"></span>'
+            f'<code>{palette[k]}</code>'
+            for k in ("control", "treatment"))
+        imgs = "".join(
+            f'<img src="data:image/png;base64,'
+            f'{base64.b64encode(p.read_bytes()).decode()}" alt="{p.stem}">'
+            for p in paths)
+        rows.append(f'<section><div class="head"><h2>{name}</h2>{chips}</div>'
+                    f'<div class="grid">{imgs}</div></section>')
+
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Palette variants</title>
+<style>
+  body {{ margin:0; padding:28px; background:#ffffff; color:#111;
+         font-family:"Figtree",-apple-system,BlinkMacSystemFont,sans-serif; }}
+  main {{ max-width:980px; margin:0 auto; }}
+  h1 {{ font-size:18px; margin:0 0 4px; }}
+  p {{ color:#555; font-size:13px; margin:0 0 24px; }}
+  section {{ margin:0 0 32px; }}
+  .head {{ display:flex; align-items:center; gap:10px; margin-bottom:10px; }}
+  h2 {{ font-size:14px; margin:0 16px 0 0; text-transform:capitalize; }}
+  .chip {{ width:14px; height:14px; border-radius:3px; display:inline-block; }}
+  code {{ font-size:11px; color:#555; margin-right:12px; }}
+  .grid {{ display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; }}
+  img {{ width:100%; display:block; border:1px solid #E2E2E2; }}
+  @media (max-width:720px) {{ .grid {{ grid-template-columns:1fr; }} }}
+</style></head>
+<body><main>
+<h1>Palette variants</h1>
+<p>Same layout, same numbers, different series colours. Files are in
+results/inspect/themes/&lt;name&gt;/. Mono stays the default output.</p>
+{''.join(rows)}
+</main></body></html>
+"""
+
+
 def main():
-    OUT.mkdir(parents=True, exist_ok=True)
-    family = ensure_font()
-    if family != FAMILY:
+    if not ensure_font():
         print("warning: Figtree unavailable, falling back to DejaVu Sans")
-    plt.rcParams["font.family"] = family
+    plt.rcParams["font.family"] = FAMILY
     d = load_analysis()
-    cards = [table_card(d, family), figure_card(d, family),
-             objectives_card(d, family), dose_card(d, family)]
-    page = OUT / "results-card.html"
-    page.write_text(html_page(cards, d))
-    for p in (*cards, page):
+
+    base_dir = ROOT / "results" / "inspect"
+    base_dir.mkdir(parents=True, exist_ok=True)
+    set_output(base_dir)
+    use_palette("mono")
+    base = [table_card(d, FAMILY), figure_card(d, FAMILY),
+            objectives_card(d, FAMILY), dose_card(d, FAMILY)]
+    page = base_dir / "results-card.html"
+    page.write_text(html_page(base, d))
+
+    variants = {}
+    for name in PALETTES:
+        if name == "mono":
+            continue
+        outdir = base_dir / "themes" / name
+        outdir.mkdir(parents=True, exist_ok=True)
+        set_output(outdir)
+        use_palette(name)
+        # The table carries no colour, so only the plots are duplicated.
+        variants[name] = [figure_card(d, FAMILY), objectives_card(d, FAMILY),
+                          dose_card(d, FAMILY)]
+
+    use_palette("mono")
+    set_output(base_dir)
+    sheet = base_dir / "themes.html"
+    sheet.write_text(themes_page(variants, d))
+
+    written = [*base, page, sheet]
+    for paths in variants.values():
+        written.extend(paths)
+    for p in written:
         print(f"{p.relative_to(ROOT)}  {p.stat().st_size // 1024} KB")
 
 

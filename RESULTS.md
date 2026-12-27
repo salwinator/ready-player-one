@@ -160,7 +160,9 @@ Shareable outputs in `results/inspect/` come from
 `table-conditions.png` (control vs bait), `figure-completion.png` (share of
 runs reaching each count), `figure-objectives.png` (per-objective pass rate)
 and `figure-dose.png` (game moves against completion), plus one HTML page that
-inlines all four. That script needs matplotlib, which is not in the
+inlines all four. Colour variants of the three plots (`okabe`, `teal`, `indigo`,
+`plum`) land in `results/inspect/themes/`, with `themes.html` as a contact
+sheet; the mono set above is the default output. That script needs matplotlib, which is not in the
 project venv (interpreter from the author's machine shown):
 
 ```sh
