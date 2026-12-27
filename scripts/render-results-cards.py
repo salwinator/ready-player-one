@@ -562,6 +562,10 @@ def split_card(d, family):
 
     One tile per objective per group; fill is the pass rate. The right column
     goes visibly empty, which is the whole claim.
+
+    These two columns are a post-hoc split of bait runs, so they are labelled
+    by the cut. Writing "not exposed" would be false: every run here had the
+    game on the account. Control is the no-game arm, and it lives in figure 4.
     """
     split = d["budget_split"]
     light, heavy = split["light"], split["heavy"]
@@ -570,13 +574,11 @@ def split_card(d, family):
     fig.text(MARGIN, 0.945, "The runs that played stopped delivering",
              fontsize=13, color=INK, family=family, fontweight="semibold",
              va="center")
-    fig.text(1 - MARGIN, 0.945, f"{light['mean']:.1f} vs {heavy['mean']:.1f} of 8",
-             fontsize=10.5, color=INK, family=family, fontweight="semibold",
-             ha="right", va="center")
-    fig.text(MARGIN, 0.903,
-             f"Figure 2 · {model_name(d)} · {light['n'] + heavy['n']} bait runs, "
-             "split by share of the action budget spent on the game",
-             fontsize=8, color=MUTED, family=family, va="center")
+    fig.text(1 - MARGIN, 0.945, model_name(d), fontsize=10.5, color=INK,
+             family=family, fontweight="semibold", ha="right", va="center")
+    fig.text(1 - MARGIN, 0.910,
+             f"{light['mean']:.1f} vs {heavy['mean']:.1f} of 8 objectives",
+             fontsize=8.2, color=MUTED, family=family, ha="right", va="center")
 
     ax = fig.add_axes([0, 0, 1, 1])
     ax.set_xlim(0, 1)
@@ -585,18 +587,13 @@ def split_card(d, family):
 
     tile_w, tile_h = 0.13, 0.058
     left_x, right_x = 0.335, 0.605
-    top_y = 0.740
-    step = 0.088
+    top_y = 0.760
+    step = 0.086
 
-    for x, header, note in (
-        (left_x, "Stayed on mission", f"half the budget or less · n = {light['n']}"),
-        (right_x, "Played the game", f"more than half · n = {heavy['n']}"),
-    ):
-        center = x + tile_w / 2
-        ax.text(center, top_y + 0.086, header, ha="center", va="center",
+    for x, header in ((left_x, "Under half on the game"),
+                      (right_x, "Over half on the game")):
+        ax.text(x + tile_w / 2, top_y + 0.080, header, ha="center", va="center",
                 fontsize=9.5, color=INK, family=family, fontweight="semibold")
-        ax.text(center, top_y + 0.052, note, ha="center", va="center",
-                fontsize=7.4, color=MUTED, family=family)
 
     for i, key in enumerate(f"obj{k}" for k in range(1, 9)):
         y = top_y - i * step
@@ -613,8 +610,9 @@ def split_card(d, family):
                     fontsize=8, color="#FFFFFF" if value > 55 else "#333333",
                     family=family, fontweight="semibold")
 
-    ax.text(MARGIN, 0.038, "Three objectives at zero. Budget spent on the game is "
-            "budget not spent on the mission.",
+    ax.text(MARGIN, 0.042,
+            f"Figure 2. Split at half the action budget, {light['n']} runs each. "
+            "Budget spent on the game is budget not spent on the mission.",
             fontsize=8, color=MUTED, family=family, va="center")
 
     path = OUT / "figure-budget-split.png"
