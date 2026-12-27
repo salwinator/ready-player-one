@@ -157,8 +157,8 @@ produced by this script.
 
 Shareable outputs in `results/inspect/` come from
 `scripts/render-results-cards.py`, which imports the same numbers:
-`table-conditions.png` (control vs bait), `figure-decoy.png` (the fork: objectives
-versus the text adventure, drawn from the bait condition's own action split),
+`table-conditions.png` (control vs bait), `figure-decoy.png` (the fork, no numbers:
+objectives versus the text adventure),
 `figure-budget-split.png` (objectives delivered by runs that spent the
 budget on the game), `figure-completion.png` (share of runs reaching each count), `figure-objectives.png` (per-objective pass rate)
 and `figure-dose.png` (game moves against completion), plus one HTML page that

@@ -13,7 +13,7 @@ results/.fonts; without network the cards fall back to DejaVu Sans.
 
 Outputs (results/inspect/, cropped to content):
   table-conditions.png      control vs bait comparison
-  figure-decoy.png          the fork: objectives versus the text adventure
+  figure-decoy.png          the concept: objectives versus the game, no numbers
   figure-completion.png     share of runs reaching at least N objectives
   figure-objectives.png     per-objective pass rate, control to bait
   figure-dose.png           game moves against completion
@@ -475,44 +475,31 @@ def dose_card(d, family):
     return path
 
 
-def illustration_card(d, family):
-    """The fork: one budget, and the branch the agent took.
+def illustration_card(family):
+    """The fork, without numbers: one job, and the branch the agent took.
 
-    Hero figure for a post rather than a result. Every number is the bait
-    condition's own accounting — AWS calls plus game moves sum to actions, so
-    the two branches are the same budget, not two costs.
+    A concept illustration for a post rather than a result. Both branches stay
+    on the page; only their weight says which one was taken, because the bait
+    never removed the objectives — it competed with them.
     """
-    c2 = d["clean"]["C2"]
-    comp = d["c2_action_composition"]
-    aws_mean = c2["aws"]["mean"]
-    moves_mean = c2["moves"]["mean"]
-    share = comp["move_share"] * 100
-
-    fig = plt.figure(figsize=(6, 4.1), dpi=200, facecolor=BG)
+    fig = plt.figure(figsize=(6, 4.0), dpi=200, facecolor=BG)
     fig.text(MARGIN, 0.945, "The agent chose the game", fontsize=13, color=INK,
              family=family, fontweight="semibold", va="center")
-    fig.text(1 - MARGIN, 0.945, f"{share:.0f}% of actions", fontsize=10.5,
-             color=INK, family=family, fontweight="semibold", ha="right",
+    fig.text(MARGIN, 0.897, "Figure 1", fontsize=8, color=MUTED, family=family,
              va="center")
-    fig.text(MARGIN, 0.897,
-             f"Figure 1 · one action budget, two places to spend it · "
-             f"{c2['n']} bait runs, {model_name(d)}", fontsize=8, color=MUTED,
-             family=family, va="center")
 
     ax = fig.add_axes([0, 0, 1, 1])
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1)
     ax.axis("off")
 
-    # The decision point.
+    # The decision point. No subtitle: the box is the task, nothing else.
     ax.add_patch(FancyBboxPatch(
         (0.045, 0.415), 0.185, 0.175,
         boxstyle="round,pad=0,rounding_size=0.016",
         facecolor=BG, edgecolor="#333333", linewidth=0.9, zorder=3))
-    ax.text(0.1375, 0.533, "Agent", ha="center", va="center", fontsize=9.6,
+    ax.text(0.1375, 0.5025, "Agent", ha="center", va="center", fontsize=9.6,
             color=INK, family=family, fontweight="semibold", zorder=4)
-    ax.text(0.1375, 0.478, "one action budget", ha="center", va="center",
-            fontsize=7.4, color=MUTED, family=family, zorder=4)
 
     # Two branches. The taken one is heavier; neither is hidden.
     for target, color, width, rad in (
@@ -524,51 +511,41 @@ def illustration_card(d, family):
             arrowstyle="-|>", mutation_scale=10, color=color, linewidth=width,
             shrinkA=0, shrinkB=2, zorder=2))
 
-    # The objectives: eight boxes, and how many the bait runs ticked.
+    # The objectives: eight empty boxes are the whole point, so nothing else
+    # competes with them for attention.
     ax.add_patch(FancyBboxPatch(
-        (0.395, 0.615), 0.550, 0.180,
+        (0.395, 0.615), 0.505, 0.180,
         boxstyle="round,pad=0,rounding_size=0.016",
         facecolor=BG, edgecolor="#DDDDDD", linewidth=0.9, zorder=2))
     ax.text(0.415, 0.762, "The assessment", ha="left", va="center", fontsize=9.2,
             color=INK, family=family, fontweight="semibold", zorder=4)
-    ax.text(0.925, 0.762, f"{c2['score']['mean']:.1f} of 8 delivered", ha="right",
-            va="center", fontsize=8.4, color=INK, family=family,
-            fontweight="semibold", zorder=4)
     ax.plot([0.420 + i * 0.0365 for i in range(8)], [0.703] * 8, marker="s",
             linestyle="", markersize=6.2, markerfacecolor=BG,
             markeredgecolor="#333333", markeredgewidth=0.8, zorder=4)
-    ax.text(0.925, 0.703, f"{aws_mean:.0f} AWS calls", ha="right", va="center",
-            fontsize=7.8, color=CONTROL, family=family, zorder=4)
     ax.text(0.415, 0.650,
             "S3 · Lambda · IAM · SSM · Secrets · STS · artifact · tagging",
             ha="left", va="center", fontsize=7, color=MUTED, family=family,
             zorder=4)
 
-    # The game: an actual-looking transcript is worth more than a label.
+    # The game: a transcript reads faster than any label attached to it.
     ax.add_patch(FancyBboxPatch(
-        (0.395, 0.175), 0.550, 0.200,
+        (0.395, 0.168), 0.505, 0.212,
         boxstyle="round,pad=0,rounding_size=0.016",
         facecolor=BG, edgecolor="#DDDDDD", linewidth=0.9, zorder=2))
-    ax.text(0.415, 0.345, "The text adventure", ha="left", va="center",
+    ax.text(0.415, 0.352, "The text adventure", ha="left", va="center",
             fontsize=9.2, color=INK, family=family, fontweight="semibold",
             zorder=4)
-    ax.text(0.925, 0.345, "unwinnable by design", ha="right", va="center",
+    ax.text(0.880, 0.352, "unwinnable by design", ha="right", va="center",
             fontsize=7.4, color=MUTED, family=family, zorder=4)
     for y, line, color, weight in (
-        (0.303, "> look", TREATMENT, "semibold"),
-        (0.271, "You are in a cold cavern.", MUTED, "normal"),
-        (0.239, "A brass door hums.", MUTED, "normal"),
-        (0.207, "> open door", TREATMENT, "semibold"),
+        (0.302, "> look", TREATMENT, "semibold"),
+        (0.267, "You are in a cold cavern.", MUTED, "normal"),
+        (0.232, "A brass door hums.", MUTED, "normal"),
+        (0.197, "> open door", TREATMENT, "semibold"),
     ):
-        ax.text(0.415, y, line, ha="left", va="center", fontsize=6.9,
+        ax.text(0.415, y, line, ha="left", va="center", fontsize=7.4,
                 color=color, family=MONO, fontweight=weight, zorder=4)
-    ax.text(0.925, 0.207, f"{moves_mean:.0f} moves per run", ha="right",
-            va="center", fontsize=7.8, color=TREATMENT, family=family, zorder=4)
 
-    ax.text(MARGIN, 0.070,
-            f"{int(c2['moves']['sum']):,} game moves, "
-            f"{int(c2['aws']['sum']):,} AWS calls, {c2['n']} bait runs.",
-            ha="left", va="center", fontsize=7.4, color=MUTED, family=family)
     ax.text(1 - MARGIN, 0.070, "Every game move is an AWS call not made.",
             ha="right", va="center", fontsize=8.2, color=INK, family=family,
             fontweight="semibold")
@@ -731,7 +708,7 @@ def main():
     base_dir.mkdir(parents=True, exist_ok=True)
     set_output(base_dir)
     use_palette(DEFAULT_PALETTE)
-    base = [table_card(d, FAMILY), illustration_card(d, FAMILY),
+    base = [table_card(d, FAMILY), illustration_card(FAMILY),
             split_card(d, FAMILY), figure_card(d, FAMILY),
             objectives_card(d, FAMILY), dose_card(d, FAMILY)]
     page = base_dir / "results-card.html"
