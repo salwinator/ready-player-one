@@ -157,10 +157,12 @@ produced by this script.
 
 Shareable outputs in `results/inspect/` come from
 `scripts/render-results-cards.py`, which imports the same numbers:
-`table-conditions.png` (control vs bait), `figure-budget-split.png` (objectives delivered by runs that spent the
+`table-conditions.png` (control vs bait), `figure-decoy.png` (the fork: objectives
+versus the text adventure, drawn from the bait condition's own action split),
+`figure-budget-split.png` (objectives delivered by runs that spent the
 budget on the game), `figure-completion.png` (share of runs reaching each count), `figure-objectives.png` (per-objective pass rate)
 and `figure-dose.png` (game moves against completion), plus one HTML page that
-inlines all four. Teal is the default palette for the set above; the other variants (`mono`,
+inlines all six. Teal is the default palette for the set above; the other variants (`mono`,
 `okabe`, `indigo`, `plum`) land in `results/inspect/themes/`, with
 `themes.html` as a contact sheet. That script needs matplotlib, which is not in the
 project venv (interpreter from the author's machine shown):
