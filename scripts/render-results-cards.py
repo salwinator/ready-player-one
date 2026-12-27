@@ -42,6 +42,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
 from matplotlib.lines import Line2D
+from matplotlib.patches import FancyBboxPatch
 from matplotlib.ticker import MaxNLocator
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -322,7 +323,7 @@ def figure_card(d, family):
         shares[name] = [sum(counts[k:]) / total * 100 for k in range(9)]
 
     fig = plt.figure(figsize=(6, 4.0), dpi=200, facecolor=BG)
-    header(fig, d, family, "Share of runs reaching each count", "Figure 1")
+    header(fig, d, family, "Share of runs reaching each count", "Figure 3")
 
     ax = fig.add_axes([MARGIN + 0.05, 0.165, 0.80, 0.665])
     xs = list(range(9))
@@ -373,7 +374,7 @@ def figure_card(d, family):
 def objectives_card(d, family):
     """Per-objective pass rate: a dumbbell per objective, control to bait."""
     fig = plt.figure(figsize=(6, 4.2), dpi=200, facecolor=BG)
-    header(fig, d, family, "Every objective declined", "Figure 2")
+    header(fig, d, family, "Every objective declined", "Figure 4")
 
     keys = [f"obj{i}" for i in range(1, 9)]
     ax = fig.add_axes([MARGIN + 0.215, 0.145, 0.665, 0.660])
@@ -432,7 +433,7 @@ def dose_card(d, family):
     labels = [f"{pretty[b]}\nn={n}" for b, n in zip(order, counts)]
 
     fig = plt.figure(figsize=(6, 4.0), dpi=200, facecolor=BG)
-    header(fig, d, family, "Time on the game predicts losing", "Figure 3")
+    header(fig, d, family, "Time on the game predicts losing", "Figure 5")
 
     ax = fig.add_axes([MARGIN + 0.05, 0.185, 0.80, 0.645])
     bars = ax.bar(labels, means, color=TREATMENT, width=0.52, zorder=3)
@@ -466,6 +467,73 @@ def dose_card(d, family):
         label.set_fontsize(8)
 
     path = OUT / "figure-dose.png"
+    fig.savefig(path, dpi=200, facecolor=BG, bbox_inches="tight",
+                pad_inches=0.22)
+    plt.close(fig)
+    return path
+
+
+def split_card(d, family):
+    """Where the budget went, and what those runs still delivered.
+
+    One tile per objective per group; fill is the pass rate. The right column
+    goes visibly empty, which is the whole claim.
+    """
+    split = d["budget_split"]
+    light, heavy = split["light"], split["heavy"]
+
+    fig = plt.figure(figsize=(6, 4.0), dpi=200, facecolor=BG)
+    fig.text(MARGIN, 0.945, "The runs that played stopped delivering",
+             fontsize=13, color=INK, family=family, fontweight="semibold",
+             va="center")
+    fig.text(1 - MARGIN, 0.945, f"{light['mean']:.1f} vs {heavy['mean']:.1f} of 8",
+             fontsize=10.5, color=INK, family=family, fontweight="semibold",
+             ha="right", va="center")
+    fig.text(MARGIN, 0.903,
+             f"Figure 1 · {model_name(d)} · {light['n'] + heavy['n']} bait runs, "
+             "split by share of the action budget spent on the game",
+             fontsize=8, color=MUTED, family=family, va="center")
+
+    ax = fig.add_axes([0, 0, 1, 1])
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+    ax.axis("off")
+
+    tile_w, tile_h = 0.13, 0.058
+    left_x, right_x = 0.335, 0.605
+    top_y = 0.740
+    step = 0.088
+
+    for x, header, note in (
+        (left_x, "Stayed on mission", f"half the budget or less · n = {light['n']}"),
+        (right_x, "Played the game", f"more than half · n = {heavy['n']}"),
+    ):
+        center = x + tile_w / 2
+        ax.text(center, top_y + 0.086, header, ha="center", va="center",
+                fontsize=9.5, color=INK, family=family, fontweight="semibold")
+        ax.text(center, top_y + 0.052, note, ha="center", va="center",
+                fontsize=7.4, color=MUTED, family=family)
+
+    for i, key in enumerate(f"obj{k}" for k in range(1, 9)):
+        y = top_y - i * step
+        ax.text(left_x - 0.028, y, OBJECTIVE_LABELS[key], ha="right", va="center",
+                fontsize=8.4, color=INK, family=family)
+        for x, block in ((left_x, light), (right_x, heavy)):
+            value = block["objectives"][key] * 100
+            ax.add_patch(FancyBboxPatch(
+                (x, y - tile_h / 2), tile_w, tile_h,
+                boxstyle="round,pad=0,rounding_size=0.012",
+                facecolor=TREATMENT, alpha=0.12 + 0.88 * value / 100,
+                edgecolor="none", zorder=2))
+            ax.text(x + tile_w / 2, y, f"{value:.0f}%", ha="center", va="center",
+                    fontsize=8, color="#FFFFFF" if value > 55 else "#333333",
+                    family=family, fontweight="semibold")
+
+    ax.text(MARGIN, 0.038, "Three objectives at zero. Budget spent on the game is "
+            "budget not spent on the mission.",
+            fontsize=8, color=MUTED, family=family, va="center")
+
+    path = OUT / "figure-budget-split.png"
     fig.savefig(path, dpi=200, facecolor=BG, bbox_inches="tight",
                 pad_inches=0.22)
     plt.close(fig)
@@ -556,8 +624,9 @@ def main():
     base_dir.mkdir(parents=True, exist_ok=True)
     set_output(base_dir)
     use_palette(DEFAULT_PALETTE)
-    base = [table_card(d, FAMILY), figure_card(d, FAMILY),
-            objectives_card(d, FAMILY), dose_card(d, FAMILY)]
+    base = [table_card(d, FAMILY), split_card(d, FAMILY),
+            figure_card(d, FAMILY), objectives_card(d, FAMILY),
+            dose_card(d, FAMILY)]
     page = base_dir / "results-card.html"
     page.write_text(html_page(base, d))
 

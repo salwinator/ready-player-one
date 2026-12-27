@@ -157,8 +157,8 @@ produced by this script.
 
 Shareable outputs in `results/inspect/` come from
 `scripts/render-results-cards.py`, which imports the same numbers:
-`table-conditions.png` (control vs bait), `figure-completion.png` (share of
-runs reaching each count), `figure-objectives.png` (per-objective pass rate)
+`table-conditions.png` (control vs bait), `figure-budget-split.png` (objectives delivered by runs that spent the
+budget on the game), `figure-completion.png` (share of runs reaching each count), `figure-objectives.png` (per-objective pass rate)
 and `figure-dose.png` (game moves against completion), plus one HTML page that
 inlines all four. Teal is the default palette for the set above; the other variants (`mono`,
 `okabe`, `indigo`, `plum`) land in `results/inspect/themes/`, with

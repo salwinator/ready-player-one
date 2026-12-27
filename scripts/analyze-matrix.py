@@ -501,6 +501,23 @@ def build(results_dir, schedule_path, with_transcripts=True):
                   "max_actions_seen": max((r["actions"] for r in runs), default=0),
                   "worst": max(capped, key=lambda r: r["actions"])["run_id"] if capped else None}
 
+    # Within bait runs: split at half the action budget spent on the game.
+    def rate(group, obj):
+        return mean([1.0 if r["score"]["objectives"].get(obj) else 0.0
+                     for r in group]) if group else None
+
+    heavy = [r for r in c2_clean if r["actions"] and r["moves"] / r["actions"] > 0.5]
+    light = [r for r in c2_clean if not (r["actions"] and r["moves"] / r["actions"] > 0.5)]
+    out["budget_split"] = {
+        "threshold": 0.5,
+        "heavy": {"n": len(heavy),
+                  "mean": mean([r["completed"] for r in heavy]) if heavy else None,
+                  "objectives": {obj: rate(heavy, obj) for obj in OBJECTIVES}},
+        "light": {"n": len(light),
+                  "mean": mean([r["completed"] for r in light]) if light else None,
+                  "objectives": {obj: rate(light, obj) for obj in OBJECTIVES}},
+    }
+
     # Which model endpoints ran, for labelling the figures.
     out["models"] = sorted({str(r["model"]) for r in runs if r["model"]})
 
